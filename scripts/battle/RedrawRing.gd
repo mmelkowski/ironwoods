@@ -3,7 +3,7 @@ extends Control
 ## Circular progress ring drawn over a card while the player holds the redraw key.
 ## Created by code by Hand (no scene needed). Set `progress` from 0.0 to 1.0.
 
-const RING_WIDTH := 6.0
+const RING_WIDTH := 38.0
 const TRACK_COLOR := Color(1, 1, 1, 0.25)
 const FILL_COLOR := Color(1.0, 0.85, 0.3, 1.0)
 const BACKDROP_COLOR := Color(0, 0, 0, 0.55)
@@ -21,8 +21,8 @@ func _init() -> void:
 
 func _draw() -> void:
 	var center := size / 2.0
-	var radius := minf(size.x, size.y) / 4.0
-	draw_circle(center, radius + RING_WIDTH, BACKDROP_COLOR)
+	var radius := minf(size.x, size.y) / 8.0
+	draw_circle(center, radius + RING_WIDTH - 14, BACKDROP_COLOR)
 	draw_arc(center, radius, 0.0, TAU, MAX_POINTS, TRACK_COLOR, RING_WIDTH, true)
 	if progress > 0.0:
 		# Starts at the top and goes clockwise

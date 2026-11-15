@@ -108,7 +108,7 @@ pattern = 2
 size = Vector2(300, 300)
 elliptic = true
 
-[node name="BattleUI" type="Control" parent="." unique_id=1932553233 node_paths=PackedStringArray("battle", "action_counter", "mana_counter", "end_turn_button", "objective_label", "victory_panel", "defeat_panel", "victory_continue", "defeat_continue")]
+[node name="BattleUI" type="Control" parent="." unique_id=1932553233 node_paths=PackedStringArray("battle", "action_counter", "mana_counter", "end_turn_button", "moves_counter", "redraw_counter", "objective_label", "victory_panel", "defeat_panel", "victory_continue", "defeat_continue")]
 layout_mode = 3
 anchors_preset = 0
 offset_right = 1923.4286
@@ -116,10 +116,12 @@ offset_bottom = 1122.0
 mouse_filter = 2
 script = ExtResource("3_6vh42")
 battle = NodePath("..")
-action_counter = NodePath("ActionCounter")
-mana_counter = NodePath("ManaCounter")
-end_turn_button = NodePath("EndTurnButton")
-objective_label = NodePath("ObjectiveLabel")
+action_counter = NodePath("VBoxContainer/ActionCounter")
+mana_counter = NodePath("VBoxContainer/ManaCounter")
+end_turn_button = NodePath("VBoxContainer/EndTurnButton")
+moves_counter = NodePath("VBoxContainer/MoveCounter")
+redraw_counter = NodePath("VBoxContainer/ReDrawCounter")
+objective_label = NodePath("VBoxContainer/ObjectiveLabel")
 victory_panel = NodePath("Victory")
 defeat_panel = NodePath("Defeat")
 victory_continue = NodePath("Victory/victory_continue")
@@ -135,38 +137,44 @@ offset_bottom = 867.0
 alignment = 1
 script = ExtResource("5_lpir7")
 battle = NodePath("../..")
+redraw_hold_time = 1.5
 
-[node name="ActionCounter" type="Label" parent="BattleUI" unique_id=1826872994]
+[node name="VBoxContainer" type="VBoxContainer" parent="BattleUI" unique_id=1247740756]
 layout_mode = 0
-offset_left = 1658.0
-offset_top = 989.0
-offset_right = 1757.0
-offset_bottom = 1012.0
+offset_left = 1637.0
+offset_top = 772.0
+offset_right = 1761.0
+offset_bottom = 992.0
+
+[node name="ObjectiveLabel2" type="Label" parent="BattleUI/VBoxContainer" unique_id=1784708706]
+layout_mode = 2
+text = "Objective:"
+
+[node name="ObjectiveLabel" type="Label" parent="BattleUI/VBoxContainer" unique_id=1234851472]
+layout_mode = 2
+
+[node name="PlaceHolder" type="Label" parent="BattleUI/VBoxContainer" unique_id=1773655390]
+layout_mode = 2
+
+[node name="ManaCounter" type="Label" parent="BattleUI/VBoxContainer" unique_id=21312795]
+layout_mode = 2
+text = "Mana Counter"
+
+[node name="ActionCounter" type="Label" parent="BattleUI/VBoxContainer" unique_id=1826872994]
+layout_mode = 2
 text = "turn counter"
 
-[node name="ReDrawCounter" type="Label" parent="BattleUI" unique_id=737246840]
-layout_mode = 0
-offset_left = 1659.0
-offset_top = 1016.0
-offset_right = 1783.0
-offset_bottom = 1039.0
+[node name="ReDrawCounter" type="Label" parent="BattleUI/VBoxContainer" unique_id=737246840]
+layout_mode = 2
 text = "ReDrawCounter"
 
-[node name="EndTurnButton" type="Button" parent="BattleUI" unique_id=7873388]
-layout_mode = 0
-offset_left = 1664.0
-offset_top = 950.0
-offset_right = 1739.0
-offset_bottom = 981.0
-text = "End turn"
+[node name="MoveCounter" type="Label" parent="BattleUI/VBoxContainer" unique_id=966846078]
+layout_mode = 2
+text = "Move Counter"
 
-[node name="ManaCounter" type="Label" parent="BattleUI" unique_id=21312795]
-layout_mode = 0
-offset_left = 1659.0
-offset_top = 921.0
-offset_right = 1770.0
-offset_bottom = 944.0
-text = "Mana Counter"
+[node name="EndTurnButton" type="Button" parent="BattleUI/VBoxContainer" unique_id=7873388]
+layout_mode = 2
+text = "End turn"
 
 [node name="Victory" type="Label" parent="BattleUI" unique_id=109056153]
 visible = false
@@ -231,21 +239,6 @@ offset_bottom = 81.5
 grow_horizontal = 2
 grow_vertical = 2
 text = "Continue"
-
-[node name="ObjectiveLabel" type="Label" parent="BattleUI" unique_id=1234851472]
-layout_mode = 0
-offset_left = 1658.0
-offset_top = 855.0
-offset_right = 1698.0
-offset_bottom = 878.0
-
-[node name="ObjectiveLabel2" type="Label" parent="BattleUI" unique_id=1784708706]
-layout_mode = 0
-offset_left = 1654.0
-offset_top = 833.0
-offset_right = 1732.0
-offset_bottom = 856.0
-text = "Objective:"
 
 [node name="TargetingController" type="Node" parent="." unique_id=1049644035 node_paths=PackedStringArray("battle", "hand")]
 script = ExtResource("6_6vh42")
