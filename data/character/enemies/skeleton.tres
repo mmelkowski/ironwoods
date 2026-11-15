@@ -18,4 +18,5 @@ actions = Dictionary[ExtResource("1_odi0d"), int]({
 ExtResource("2_itq72"): 0
 })
 tags = Array[StringName]([&"skeleton", &"catacomb"])
+threat = 2
 metadata/_custom_type_script = "uid://y7hn1ijwr8yv"

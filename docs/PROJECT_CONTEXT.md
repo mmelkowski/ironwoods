@@ -173,6 +173,8 @@ Roadmap that was followed:
 7. **Expedition content**: more expeditions and sites on the gate map (each needs its own expedition file and an `ExpeditionSite`), node icons/art, possibly procedural generation, rewards choices, hero deck editing.
 8. **Visual health system** (chunks every 10 points on the health/armor bars, the developer mentioned it for later).
 9. Polish: themes/fonts (default font is blurry with pixel art), animations, audio, settings menu, localization (event texts and resource names are plain strings), export testing (saves use `user://saves`), a consistent UI scaling strategy for 1920x1080.
+10. Animation: Melee range aoe chain
+
 
 ---
 

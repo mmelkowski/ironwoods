@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3 uid="uid://bt0o42silh0jj"]
+
+[ext_resource type="Script" uid="uid://cyiubihrnsefw" path="res://scripts/battle/enemy_action/EnemyAction.gd" id="1_h2a7o"]
+[ext_resource type="Resource" uid="uid://c0t4shbf3kyyk" path="res://data/EnemyAction/melee_10.tres" id="2_sucib"]
+[ext_resource type="Script" uid="uid://j0prpwx7b06d" path="res://scripts/cards/CardData.gd" id="3_s3574"]
+[ext_resource type="Script" uid="uid://y7hn1ijwr8yv" path="res://scripts/CharacterData/CharacterData.gd" id="4_ik7f8"]
+[ext_resource type="Script" uid="uid://cf8nrmcbw5y70" path="res://scripts/cards/StatusData.gd" id="5_6c1pv"]
+[ext_resource type="Texture2D" uid="uid://uhqi1oryicdy" path="res://assets/32rogues/monsters.png" id="6_ppanx"]
+
+[resource]
+script = ExtResource("4_ik7f8")
+id = &"skeleton_1"
+display_name = "Skeleton"
+tileset = ExtResource("6_ppanx")
+tile_coords = Vector2i(0, 4)
+max_health = 1
+actions = Dictionary[ExtResource("1_h2a7o"), int]({
+ExtResource("2_sucib"): 0
+})
+tags = Array[StringName]([&"skeleton", &"catacomb"])
+metadata/_custom_type_script = "uid://y7hn1ijwr8yv"
