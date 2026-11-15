@@ -144,6 +144,14 @@ offset_right = 1757.0
 offset_bottom = 1012.0
 text = "turn counter"
 
+[node name="ReDrawCounter" type="Label" parent="BattleUI" unique_id=737246840]
+layout_mode = 0
+offset_left = 1659.0
+offset_top = 1016.0
+offset_right = 1783.0
+offset_bottom = 1039.0
+text = "ReDrawCounter"
+
 [node name="EndTurnButton" type="Button" parent="BattleUI" unique_id=7873388]
 layout_mode = 0
 offset_left = 1664.0

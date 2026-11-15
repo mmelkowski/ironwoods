@@ -45,6 +45,25 @@ func discard(card: CardInstance) -> void:
 	hand_changed.emit()
 
 
+## Swaps a card of the hand for a new one from the draw pile (the new card takes its place in the
+## hand) and sends the old card to the discard pile. The new card is drawn first, so a reshuffle
+## of the discard pile can never bring back the card being replaced.
+## Returns false, and changes nothing, if the card is not in the hand or there is nothing to draw.
+func redraw(card: CardInstance) -> bool:
+	var index := hand.find(card)
+	if index == -1 or not _refill_draw_pile():
+		return false
+	hand[index] = draw_pile.pop_back()
+	discard_pile.append(card)
+	hand_changed.emit()
+	return true
+
+
+## True if something can be drawn (the draw pile, or the discard pile it would be refilled from).
+func can_draw() -> bool:
+	return not draw_pile.is_empty() or not discard_pile.is_empty()
+
+
 ## Removes every card of a hero (used when a hero dies).
 func remove_cards_of(hero: Character) -> void:
 	for pile in [draw_pile, hand, discard_pile]:
@@ -55,11 +74,19 @@ func remove_cards_of(hero: Character) -> void:
 
 
 func _draw_one() -> bool:
+	if not _refill_draw_pile():
+		return false
+	hand.append(draw_pile.pop_back())
+	return true
+
+
+## Makes sure the draw pile has a card: an empty one is refilled with the shuffled discard pile.
+## False if both piles are empty.
+func _refill_draw_pile() -> bool:
 	if draw_pile.is_empty():
 		if discard_pile.is_empty():
 			return false
 		draw_pile.append_array(discard_pile)
 		discard_pile.clear()
 		draw_pile.shuffle()
-	hand.append(draw_pile.pop_back())
 	return true

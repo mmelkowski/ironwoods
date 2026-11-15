@@ -149,6 +149,7 @@ Roadmap that was followed:
 | 14 | **Statuses and druid**: Sleep, Poison, scaling Bleeding, spending stacks (rage, arcane charges), **animal forms** | Delivered, [U] |
 | 15 | **Events, phase 1** (`EventData`, choices, effects, catalog, generator, code-built `EventDialog`, `tools/make_events.gd`) | Delivered in `/mnt/user-data/outputs/events/`, **[U] not run yet** |
 | - | **Card owner icon**: the head of the card's hero in `%CharIcon` on each card (`card_view.gd`) | Delivered, [U] |
+| - | **Redraw**: hold R (3 s, `Hand.redraw_hold_time`) over a card to discard it and draw another, for one redraw, a pool apart from the actions (`Battle.redraws_left`, `REDRAWS_PER_TURN` = 2 per turn, shown by the `ReDrawCounter` label of `BattleUI`, wiring pending); a ring shows the progress; `CardData.can_redraw` off for given cards (to set on the rescue card in the editor) | Delivered (`Hand.gd`, `RedrawRing.gd` new, `CardDeck.gd`, `CardData.gd`, `battle.gd`), [U] |
 | - | **Provocation**: status effect `PROVOKE`; a card re-aims the planned action of the enemies it hits at its caster (`Battle._provoke`; an AOE spot moves onto the caster); one-shot | Delivered (`battle.gd`, `StatusData.gd`, `StatusComponent.gd`), [U] |
 | - | **Character animations**: `hit_animation` / `dodge_animation` played from `%AnimationPlayer` in `character.gd`; form status icon hidden when the form changes the sprite | Delivered (`character.gd`), [U] |
 | - | **Fix**: `KillRoleObjective._alive_count()` crashed on a freed target (`has` on a typed array); now checks `is_instance_valid` | Delivered, [U] (reported by the developer, found while playing the Enrage card) |
@@ -173,8 +174,6 @@ Roadmap that was followed:
 7. **Expedition content**: more expeditions and sites on the gate map (each needs its own expedition file and an `ExpeditionSite`), node icons/art, possibly procedural generation, rewards choices, hero deck editing.
 8. **Visual health system** (chunks every 10 points on the health/armor bars, the developer mentioned it for later).
 9. Polish: themes/fonts (default font is blurry with pixel art), animations, audio, settings menu, localization (event texts and resource names are plain strings), export testing (saves use `user://saves`), a consistent UI scaling strategy for 1920x1080.
-10. Animation: Melee range aoe chain
-
 
 ---
 

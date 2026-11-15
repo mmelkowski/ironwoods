@@ -20,13 +20,16 @@ signal turn_started(turn: int)
 signal actions_changed(actions_left: int)
 signal mana_changed(mana: int)
 signal moves_changed(moves_left: int)
+signal redraws_changed(redraws_left: int)
 signal character_clicked(character: Character)  # forwarded from every Character
 signal intents_changed  # an enemy picked a new target (redraw the intent arrows)
 signal card_played(card: CardInstance)
+signal card_redrawn(card: CardInstance)  # the card that was discarded by a redraw
 signal objective_updated  # the objective may have changed (refresh the HUD)
 signal battle_ended(victory: bool)
 
 const ACTIONS_PER_TURN := 3
+const REDRAWS_PER_TURN := 2  # redraws (hold R over a card, see Hand): their own pool, apart from the actions
 const MOVES_PER_TURN := 1  # move actions (walk or push) of the whole team, independent from cards
 const CRIT_MULTIPLIER := 1.5
 const KNOCKBACK_DISTANCE := {
@@ -105,6 +108,7 @@ var phase: Phase = Phase.SETUP
 var turn := 0
 var actions_left := 0
 var moves_left := 0  # shared by the whole team, like the actions
+var redraws_left := 0  # shared by the whole team, apart from the actions
 var mana := 0  # shared by the whole team
 
 var _in_expedition := false  # true when the heroes and enemies come from a run
@@ -320,6 +324,7 @@ func _start_player_turn() -> void:
 	_set_phase(Phase.PLAYER_TURN)
 	_set_actions(ACTIONS_PER_TURN)
 	_set_moves(MOVES_PER_TURN)
+	_set_redraws(REDRAWS_PER_TURN)
 	deck.draw_to_full()
 	turn_started.emit(turn)
 
@@ -342,6 +347,29 @@ func can_play_card(card: CardInstance) -> bool:
 		and (card.data.card_type != CardData.Type.MANA or mana >= card.mana_cost)
 		and _has_required_charges(card)
 	)
+
+
+## A redraw swaps a card of the hand for a new one: it needs the player's turn, a redraw left (its own
+## pool, not the actions), a card that allows it (CardData.can_redraw) and something left to draw.
+func can_redraw_card(card: CardInstance) -> bool:
+	return (
+		phase == Phase.PLAYER_TURN
+		and redraws_left > 0
+		and deck.hand.has(card)
+		and card.data.can_redraw
+		and deck.can_draw()
+	)
+
+
+## Discards the card and draws another (the old card goes to the discard pile). Costs one redraw, no
+## action. The stun of its hero does not matter: a stuck card is exactly what a redraw is for.
+func redraw_card(card: CardInstance) -> void:
+	if not can_redraw_card(card):
+		return
+	if not deck.redraw(card):
+		return
+	_set_redraws(redraws_left - 1)
+	card_redrawn.emit(card)
 
 
 ## Stacks of CardData.consume_status this card would spend right now: what the holder has, at most
@@ -1060,6 +1088,11 @@ func _set_mana(value: int) -> void:
 # ---------------------------------------------------------------------------
 # Independent from cards: it costs one move of the hero, not an action. The MoveController
 # handles the clicks and the preview; the rules are here.
+
+func _set_redraws(value: int) -> void:
+	redraws_left = maxi(value, 0)
+	redraws_changed.emit(redraws_left)
+
 
 func _set_moves(value: int) -> void:
 	moves_left = maxi(value, 0)

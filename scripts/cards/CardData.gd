@@ -40,6 +40,8 @@ enum ConsumeFrom { CASTER, TARGET }
 @export_group("Rules")
 ## Quick: the action point is refunded if this card kills at least one target.
 @export var quick: bool = false
+## Off: the player cannot redraw this card (hold R over it). For a card that is given, like a rescue card.
+@export var can_redraw: bool = true
 
 @export_group("Consume")
 ## A status this card spends, for example charges (a status with effect NONE and duration USES that
