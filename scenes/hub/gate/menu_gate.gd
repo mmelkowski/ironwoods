@@ -56,9 +56,11 @@ func launch() -> void:
 		return
 	GameState.start_run(expedition_id, selected_team)
 	for hero in selected_team:
-		var worn := _get_item_slots(hero).filter(func(id: StringName) -> bool: return id != &"")
-		if not worn.is_empty():
-			GameState.run.equipment[hero.id] = worn
+		var worn: Array[StringName] = []
+		for item_id in _get_item_slots(hero):
+			if item_id != &"":
+				worn.append(item_id)
+		GameState.run.equip(hero, worn)
 	SceneManager.go_to(&"expedition")
 
 
