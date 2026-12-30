@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://ctbi6l7qegge7"]
+
+[ext_resource type="Script" uid="uid://dldglqavvsr4u" path="res://scripts/forge_item/ItemEffect.gd" id="1_b0bv6"]
+[ext_resource type="Script" uid="uid://hhx07a0kcy3e" path="res://scripts/forge_item/ItemStartingArmor.gd" id="2_bvfkr"]
+[ext_resource type="Script" uid="uid://clamg7invcrvs" path="res://scripts/forge_item/ItemMaxHealth.gd" id="3_8dygl"]
+[ext_resource type="Texture2D" uid="uid://b2gr18pgn3dji" path="res://assets/1-bit_pixel/Sprites_Cropped/RPG/RPG_Item_Armor_Equipment_Slot_Chestplate_Body_Armour.png" id="4_bvfkr"]
+[ext_resource type="Script" uid="uid://dna44nxb6f5ui" path="res://scripts/forge_item/ItemData.gd" id="4_ke3hv"]
+
+[sub_resource type="Resource" id="Resource_cpobh"]
+script = ExtResource("2_bvfkr")
+amount = 20
+
+[sub_resource type="Resource" id="Resource_31n4e"]
+script = ExtResource("3_8dygl")
+amount = -25
+
+[resource]
+script = ExtResource("4_ke3hv")
+id = &"blood_armor"
+display_name = "Blood Armor"
+icon = ExtResource("4_bvfkr")
+cost = Dictionary[StringName, int]({
+&"stone": 6,
+&"wood": 4
+})
+effects = Array[ExtResource("1_b0bv6")]([SubResource("Resource_cpobh"), SubResource("Resource_31n4e")])

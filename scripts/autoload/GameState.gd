@@ -7,10 +7,12 @@ extends Node
 const HERO_CATALOG_PATH := "res://data/hero_catalog.tres"
 const EXPEDITION_CATALOG_PATH := "res://data/expedition_catalog.tres"
 const BUILDING_CATALOG_PATH := "res://data/building_catalog.tres"
+const FORGE_ID := &"forge"  # id of the forge building
 
 var hero_catalog: HeroCatalog
 var expeditions: ExpeditionCatalog
 var buildings: BuildingCatalog
+var items: ItemCatalog
 var profile: PlayerProfile
 var run: RunState  # null when no expedition is in progress
 
@@ -46,6 +48,12 @@ func _ready() -> void:
 		push_error("GameState: no BuildingCatalog found at %s" % BUILDING_CATALOG_PATH)
 		buildings = BuildingCatalog.new()
 	buildings.validate()
+
+	items = load(ItemCatalog.PATH) as ItemCatalog
+	if items == null:
+		push_error("GameState: no ItemCatalog found at %s" % ItemCatalog.PATH)
+		items = ItemCatalog.new()
+	items.validate()
 
 	EncounterGenerator.load_catalog().validate()  # enemy catalog: warnings in Output
 
@@ -224,6 +232,25 @@ func upgrade_building(building: BuildingData) -> bool:
 	profile.spend(next.cost)
 	profile.set_upgrade_level(building.id, new_level)
 	profile.unlock_location(building.id)
+	save_game()
+	return true
+
+
+# --- Forge items ---
+
+func can_craft_item(item: ItemData) -> bool:
+	return not profile.has_item(item.id) \
+			and get_building_level(FORGE_ID) >= item.forge_level \
+			and profile.can_afford(item.cost)
+
+
+## Pays the cost, adds the item to the profile and saves. Returns false (and takes
+## nothing) if it isn't possible.
+func craft_item(item: ItemData) -> bool:
+	if not can_craft_item(item):
+		return false
+	profile.spend(item.cost)
+	profile.add_item(item.id)
 	save_game()
 	return true
 

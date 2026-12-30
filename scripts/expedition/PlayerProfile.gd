@@ -13,6 +13,7 @@ var resources: Dictionary = {}           # resource id (&"wood") -> amount (int)
 var unlocked_locations: Array[StringName] = []  # hub places (&"forge")
 var upgrade_levels: Dictionary = {}      # upgrade id -> level (int)
 var completed_expeditions: Array[StringName] = []  # expeditions finished at least once (&"first_expedition")
+var crafted_items: Array[StringName] = []  # items made at the forge (&"ox_amulet")
 
 
 # --- Heroes ---
@@ -88,6 +89,17 @@ func is_expedition_completed(id: StringName) -> bool:
 	return completed_expeditions.has(id)
 
 
+# --- Items ---
+
+func add_item(id: StringName) -> void:
+	if not crafted_items.has(id):
+		crafted_items.append(id)
+
+
+func has_item(id: StringName) -> bool:
+	return crafted_items.has(id)
+
+
 # --- Saving ---
 
 func to_dict() -> Dictionary:
@@ -97,6 +109,7 @@ func to_dict() -> Dictionary:
 		"unlocked_locations": SaveUtils.to_strings(unlocked_locations),
 		"upgrade_levels": SaveUtils.dict_to_json(upgrade_levels),
 		"completed_expeditions": SaveUtils.to_strings(completed_expeditions),
+		"crafted_items": SaveUtils.to_strings(crafted_items),
 	}
 
 
@@ -108,4 +121,5 @@ static func from_dict(data: Dictionary) -> PlayerProfile:
 	profile.unlocked_locations = SaveUtils.to_names(data.get("unlocked_locations"))
 	profile.upgrade_levels = SaveUtils.int_dict_from_json(data.get("upgrade_levels"))
 	profile.completed_expeditions = SaveUtils.to_names(data.get("completed_expeditions"))
+	profile.crafted_items = SaveUtils.to_names(data.get("crafted_items"))
 	return profile

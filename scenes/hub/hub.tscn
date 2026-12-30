@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" uid="uid://y4figng22bs0" path="res://scenes/hub/carpentry/menu_carpentry.tscn" id="6_b7f34"]
 [ext_resource type="Script" uid="uid://d31aarm6oac3y" path="res://scripts/hub/ResourceBar.gd" id="7_20fyn"]
 [ext_resource type="Texture2D" uid="uid://bu8egxg5q0gk1" path="res://assets/Isometric_pixel-art_room_diorama_tileset/isometricroomtileset(10).png" id="8_2mx8n"]
+[ext_resource type="PackedScene" uid="uid://7l8p1lrxe08j" path="res://scenes/hub/forge/menu_forge.tscn" id="8_17684"]
 [ext_resource type="Texture2D" uid="uid://7wpstepvtpcp" path="res://assets/Isometric_pixel-art_room_diorama_tileset/isometricroomtileset(5).png" id="9_dhidh"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_xrivr"]
@@ -47,6 +48,8 @@ texture = ExtResource("5_pf6nx")
 position = Vector2(922, 681)
 location_id = &"forge"
 display_name = "Forge"
+menu_scene = ExtResource("8_17684")
+always_unlocked = true
 
 [node name="Sprite2D" parent="forge" index="1" unique_id=333314467]
 texture = ExtResource("8_2mx8n")

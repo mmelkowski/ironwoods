@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bc35o84t522yg"]
+
+[ext_resource type="Script" uid="uid://dldglqavvsr4u" path="res://scripts/forge_item/ItemEffect.gd" id="1_x04iu"]
+[ext_resource type="Script" uid="uid://hhx07a0kcy3e" path="res://scripts/forge_item/ItemStartingArmor.gd" id="2_0irtd"]
+[ext_resource type="Texture2D" uid="uid://3oyyes4mr0oc" path="res://assets/1-bit_pixel/Sprites_Cropped/RPG/RPG_Item_Armor_Equipment_Slot_Chest_Breastplate_Body.png" id="3_0irtd"]
+[ext_resource type="Script" uid="uid://dna44nxb6f5ui" path="res://scripts/forge_item/ItemData.gd" id="3_3bieg"]
+
+[sub_resource type="Resource" id="Resource_5jg62"]
+script = ExtResource("2_0irtd")
+amount = 10
+
+[resource]
+script = ExtResource("3_3bieg")
+id = &"iron_plate"
+display_name = "Iron Plate"
+icon = ExtResource("3_0irtd")
+cost = Dictionary[StringName, int]({
+&"stone": 4,
+&"wood": 2
+})
+effects = Array[ExtResource("1_x04iu")]([SubResource("Resource_5jg62")])

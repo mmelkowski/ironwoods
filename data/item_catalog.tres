@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemCatalog" format=3 uid="uid://ce5tlh41nyunr"]
+
+[ext_resource type="Script" uid="uid://dna44nxb6f5ui" path="res://scripts/forge_item/ItemData.gd" id="1_svjbt"]
+[ext_resource type="Resource" uid="uid://bc35o84t522yg" path="res://data/items/iron_plate.tres" id="2_yvda5"]
+[ext_resource type="Resource" uid="uid://ctbi6l7qegge7" path="res://data/items/blood_armor.tres" id="3_tn8or"]
+[ext_resource type="Resource" uid="uid://bs8em0ipxh2fn" path="res://data/items/ox_amulet.tres" id="4_m6jrr"]
+[ext_resource type="Script" uid="uid://5ufu2ls0jjma" path="res://scripts/forge_item/ItemCatalog.gd" id="5_bkwa7"]
+
+[resource]
+script = ExtResource("5_bkwa7")
+items = Array[ExtResource("1_svjbt")]([ExtResource("2_yvda5"), ExtResource("3_tn8or"), ExtResource("4_m6jrr")])
