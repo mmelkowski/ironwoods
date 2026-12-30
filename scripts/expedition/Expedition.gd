@@ -88,7 +88,7 @@ func _refresh_team() -> void:
 		child.queue_free()
 	for hero in GameState.get_run_team():
 		var label := Label.new()
-		label.text = "%s   %d / %d" % [hero.display_name, _run.get_health(hero.id), hero.max_health]
+		label.text = "%s   %d / %d" % [hero.display_name, _run.get_health(hero.id), _run.get_max_health(hero)]
 		team_panel.add_child(label)
 
 
@@ -168,7 +168,8 @@ func _rest(node: ExpeditionNode) -> void:
 	var report := ""
 	for hero in GameState.get_run_team():
 		var before := _run.get_health(hero.id)
-		var after := mini(hero.max_health, before + ceili(hero.max_health * CAMP_HEAL_RATIO))
+		var max_health := _run.get_max_health(hero)
+		var after := mini(max_health, before + ceili(max_health * CAMP_HEAL_RATIO))
 		_run.set_health(hero.id, after)
 		report += "%s recovers %d health\n" % [hero.display_name, after - before]
 	_show_dialog(node.title, report.strip_edges(), [{"text": "Continue", "action": _resolve}])

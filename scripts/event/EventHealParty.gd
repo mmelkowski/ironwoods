@@ -25,7 +25,8 @@ func apply(run: RunState, _rng: RandomNumberGenerator) -> String:
 		var before := run.get_health(hero.id)
 		if before <= 0 and not revive:
 			continue
-		var after := mini(hero.max_health, before + amount + ceili(hero.max_health * ratio))
+		var max_health := run.get_max_health(hero)
+		var after := mini(max_health, before + amount + ceili(max_health * ratio))
 		if after > before:
 			run.set_health(hero.id, after)
 			lines.append("%s recovers %d health" % [hero.display_name, after - before])

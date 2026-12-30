@@ -20,10 +20,10 @@ func open(current: StringName, wearers: Dictionary) -> void:
 	var content := VBoxContainer.new()
 	add_child(content)
 
-	var title := Label.new()
-	title.text = "Choose an item"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	content.add_child(title)
+	var item_title := Label.new()
+	item_title.text = "Choose an item"
+	item_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(item_title)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

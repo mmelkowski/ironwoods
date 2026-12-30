@@ -36,6 +36,7 @@ const CLICK_RADIUS_FACTOR := 1.0
 @export var dodge_animation: StringName = &"dodge"
 
 var _start_health := -1
+var _item_ids: Array[StringName] = []
 var _form: StatusData  # the animal form that is up (its sprite replaces the character's), or null
 var _ui_bottom_target := 0.0  # where the bottom of the health bar must be (character space)
 
@@ -109,8 +110,10 @@ func _ready() -> void:
 ##   add_child(c)
 ## start_health: health at the start (-1 = full), for heroes who keep their health
 ## from one battle of an expedition to the next.
-func setup(new_data: CharacterData, start_health: int = -1) -> void:
+## item_ids: the forged items the hero wears.
+func setup(new_data: CharacterData, start_health: int = -1, item_ids: Array[StringName] = []) -> void:
 	data = new_data
+	_item_ids = item_ids
 	_start_health = start_health
 	if is_node_ready():
 		_apply_data()
@@ -244,8 +247,8 @@ func _apply_data() -> void:
 	_apply_sprite()
 
 	# Stats
-	health.initialize(data.max_health, _start_health)
-	health.add_armor(data.starting_armor)
+	health.initialize(HeroStats.get_max_health(data, _item_ids), _start_health)
+	health.add_armor(HeroStats.get_starting_armor(data, _item_ids))
 	for status: StatusData in data.starting_statuses:
 		apply_status(status, data.starting_statuses[status])
 

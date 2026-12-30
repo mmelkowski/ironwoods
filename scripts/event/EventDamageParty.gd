@@ -26,7 +26,7 @@ func apply(run: RunState, _rng: RandomNumberGenerator) -> String:
 		if before <= 0:
 			continue
 		var floor_health := 0 if can_kill else 1
-		var after := maxi(floor_health, before - amount - ceili(hero.max_health * ratio))
+		var after := maxi(floor_health, before - amount - ceili(run.get_max_health(hero) * ratio))
 		if after < before:
 			run.set_health(hero.id, after)
 			lines.append("%s loses %d health" % [hero.display_name, before - after])

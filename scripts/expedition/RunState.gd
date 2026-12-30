@@ -34,7 +34,7 @@ static func start(expedition: StringName, heroes: Array[CharacterData]) -> RunSt
 	run.rng_seed = randi()
 	for hero in heroes:
 		run.team.append(hero.id)
-		run.hero_health[hero.id] = hero.max_health  # TODO: add the forge's health upgrades
+		run.hero_health[hero.id] = hero.max_health  # equip() updates it for items
 	return run
 
 
@@ -106,6 +106,17 @@ func get_hero_items(hero_id: StringName) -> Array[StringName]:
 	var result: Array[StringName] = []
 	result.assign(equipment.get(hero_id, []))
 	return result
+
+
+## Gives a hero his items when the run starts: he begins at full health with them.
+func equip(hero: CharacterData, item_ids: Array[StringName]) -> void:
+	equipment[hero.id] = item_ids
+	hero_health[hero.id] = get_max_health(hero)
+
+
+## Max health in this run, items included.
+func get_max_health(hero: CharacterData) -> int:
+	return HeroStats.get_max_health(hero, get_hero_items(hero.id))
 
 
 # --- Saving ---

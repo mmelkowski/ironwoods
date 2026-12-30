@@ -212,6 +212,13 @@ func _starting_health(data: CharacterData) -> int:
 	return -1
 
 
+## The items a hero of the expedition wears (none for enemies or a battle tested alone).
+func _worn_items(data: CharacterData) -> Array[StringName]:
+	if _in_expedition and data.team == CharacterData.Team.ALLY:
+		return GameState.run.get_hero_items(data.id)
+	return []
+
+
 func _spawn_roster(characters: Array[CharacterData]) -> void:
 	_seed_spawn_rng()
 	_zone_fill.clear()
@@ -221,7 +228,7 @@ func _spawn_roster(characters: Array[CharacterData]) -> void:
 		var team := allies if is_ally else (neutrals if is_neutral else enemies)
 
 		var character: Character = character_scene.instantiate()
-		character.setup(data, _starting_health(data))
+		character.setup(data, _starting_health(data), _worn_items(data))
 		(allies_root if is_ally else enemies_root).add_child(character)
 		character.global_position = _get_spawn_position(character, is_ally, team.size())
 		character.died.connect(_on_character_died)

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="CharacterData" format=3 uid="uid://dbgmk8kp5jadj"]
 
 [ext_resource type="Script" uid="uid://y7hn1ijwr8yv" path="res://scripts/CharacterData/CharacterData.gd" id="1_5owmk"]
+[ext_resource type="Script" uid="uid://cyiubihrnsefw" path="res://scripts/battle/enemy_action/EnemyAction.gd" id="1_7hs1r"]
 [ext_resource type="Script" uid="uid://j0prpwx7b06d" path="res://scripts/cards/CardData.gd" id="1_bv0jo"]
 [ext_resource type="Texture2D" uid="uid://lo8hamvapv4i" path="res://assets/32rogues/rogues.png" id="2_0gch8"]
 [ext_resource type="Resource" uid="uid://dhkhcdankohly" path="res://data/cards/knight/knight_attack_1_basic.tres" id="2_m1dl4"]
@@ -19,5 +20,6 @@ tileset = ExtResource("2_0gch8")
 tile_coords = Vector2i(0, 1)
 head_position = Vector2(16, 6)
 starting_armor = 10
+item_slots = 2
 deck = Array[ExtResource("1_bv0jo")]([ExtResource("2_m1dl4"), ExtResource("3_iofjx"), ExtResource("4_igbxb"), ExtResource("5_fiwss"), ExtResource("6_fstyp")])
 metadata/_custom_type_script = "uid://y7hn1ijwr8yv"
