@@ -23,6 +23,8 @@ var loot: Dictionary = {}                  # resource id -> amount (always kept,
 var rng_seed: int = 0
 ## Ids of the events already met in this run (EventData.unique_per_run uses it).
 var seen_events: Array[StringName] = []
+## Items worn during this expedition: hero id -> Array[StringName] of item ids.
+var equipment: Dictionary = {}
 
 
 ## Starts a run: the heroes begin at full health.
@@ -100,7 +102,20 @@ func mark_event_seen(event_id: StringName) -> void:
 		seen_events.append(event_id)
 
 
+func get_hero_items(hero_id: StringName) -> Array[StringName]:
+	var result: Array[StringName] = []
+	result.assign(equipment.get(hero_id, []))
+	return result
+
+
 # --- Saving ---
+
+func _equipment_to_json() -> Dictionary:
+	var result := {}
+	for hero_id in equipment:
+		result[String(hero_id)] = SaveUtils.to_strings(get_hero_items(hero_id))
+	return result
+
 
 func to_dict() -> Dictionary:
 	return {
@@ -114,6 +129,7 @@ func to_dict() -> Dictionary:
 		"loot": SaveUtils.dict_to_json(loot),
 		"rng_seed": rng_seed,
 		"seen_events": SaveUtils.to_strings(seen_events),
+		"equipment": _equipment_to_json(),
 	}
 
 
@@ -132,4 +148,9 @@ static func from_dict(data: Dictionary) -> RunState:
 	run.rng_seed = int(data["rng_seed"]) if data.has("rng_seed") else randi()
 	# Runs saved before the events existed have met none
 	run.seen_events = SaveUtils.to_names(data.get("seen_events", []))
+	# Runs saved before the items existed have none
+	var saved_equipment: Variant = data.get("equipment", {})
+	if saved_equipment is Dictionary:
+		for hero_id in saved_equipment:
+			run.equipment[StringName(hero_id)] = SaveUtils.to_names(saved_equipment[hero_id])
 	return run

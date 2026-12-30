@@ -56,6 +56,11 @@ func _update_display():
 		"2":
 			card_type.text = "Mana"
 			artwork.color = Color(0.045, 0.112, 0.758, 0.667)
+	
+	if card_name.text == "Unlock Hostage":
+		card_type.text = "Interaction"
+		artwork.color = Color(0.631, 0.494, 0.0, 0.667)
+	
 	card_description.text = card.card_description
 	if card.mana_cost == 0:
 		mana_cost.text = ""

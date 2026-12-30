@@ -26,6 +26,10 @@ var expedition_id: StringName = DEFAULT_EXPEDITION_ID
 ## The chosen heroes, in the order they were picked.
 var selected_team: Array[CharacterData] = []
 
+## Items of the picked heroes: hero id -> Array[StringName], one entry per item slot.
+## Forgotten when the menu closes or the hero is removed from the team.
+var _equipment: Dictionary = {}
+
 var _portraits: Array[HeroPortrait] = []
 var _slots: Array[HeroSlot] = []
 
@@ -51,6 +55,10 @@ func launch() -> void:
 		push_error("menu_gate: the expedition '%s' doesn't exist." % expedition_id)
 		return
 	GameState.start_run(expedition_id, selected_team)
+	for hero in selected_team:
+		var worn := _get_item_slots(hero).filter(func(id: StringName) -> bool: return id != &"")
+		if not worn.is_empty():
+			GameState.run.equipment[hero.id] = worn
 	SceneManager.go_to(&"expedition")
 
 
@@ -98,6 +106,7 @@ func _build_slots() -> void:
 	for i in TEAM_SIZE:
 		var slot: HeroSlot = hero_slot_scene.instantiate()
 		slot.clicked.connect(_on_slot_clicked)
+		slot.item_slot_pressed.connect(_on_item_slot_pressed)
 		team_slots.add_child(slot)
 		_slots.append(slot)
 
@@ -107,6 +116,7 @@ func _on_portrait_pressed(portrait: HeroPortrait) -> void:
 	var hero := portrait.hero
 	if selected_team.has(hero):
 		selected_team.erase(hero)
+		_equipment.erase(hero.id)
 	elif selected_team.size() < TEAM_SIZE:
 		selected_team.append(hero)
 	_refresh_team()  # also puts back the button state if the team was full
@@ -116,13 +126,51 @@ func _on_portrait_pressed(portrait: HeroPortrait) -> void:
 func _on_slot_clicked(slot: HeroSlot) -> void:
 	var index := _slots.find(slot)
 	if index < selected_team.size():
+		_equipment.erase(selected_team[index].id)
 		selected_team.remove_at(index)
 		_refresh_team()
 
 
+func _get_item_slots(hero: CharacterData) -> Array[StringName]:
+	if not _equipment.has(hero.id):
+		var empty: Array[StringName] = []
+		empty.resize(hero.item_slots)
+		_equipment[hero.id] = empty
+	return _equipment[hero.id]
+
+
+func _on_item_slot_pressed(slot: HeroSlot, index: int) -> void:
+	var hero := selected_team[_slots.find(slot)]
+	var wearers := {}
+	for other in selected_team:
+		for item_id in _get_item_slots(other):
+			if item_id != &"":
+				wearers[item_id] = other.display_name
+
+	var picker := ItemPicker.new()
+	picker.item_chosen.connect(_equip.bind(hero, index))
+	add_child(picker)
+	picker.open(_get_item_slots(hero)[index], wearers)
+
+
+## There is one copy of each item: it leaves the slot it was in.
+func _equip(item_id: StringName, hero: CharacterData, index: int) -> void:
+	if item_id != &"":
+		for other in selected_team:
+			var slots := _get_item_slots(other)
+			var used := slots.find(item_id)
+			if used != -1:
+				slots[used] = &""
+	_get_item_slots(hero)[index] = item_id
+	_refresh_team()
+
+
 func _refresh_team() -> void:
 	for i in TEAM_SIZE:
-		_slots[i].set_hero(selected_team[i] if i < selected_team.size() else null)
+		if i < selected_team.size():
+			_slots[i].set_hero(selected_team[i], _get_item_slots(selected_team[i]))
+		else:
+			_slots[i].set_hero(null)
 	for portrait in _portraits:
 		portrait.set_pick_number(selected_team.find(portrait.hero) + 1)  # 0 = not picked
 	launch_button.disabled = selected_team.size() < TEAM_SIZE

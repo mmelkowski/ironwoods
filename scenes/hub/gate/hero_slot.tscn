@@ -29,3 +29,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
+
+[node name="InventorySlotsContainer" type="HBoxContainer" parent="VBoxContainer" unique_id=1776232654]
+unique_name_in_owner = true
+layout_mode = 2

@@ -37,6 +37,8 @@ const TILE_SIZE := 32
 @export var max_health: int = 50
 @export var starting_armor: int = 0
 @export var starting_statuses: Dictionary[StatusData, int] = {}
+## Heroes: how many forged items this hero can wear.
+@export_range(0, 3) var item_slots: int = 1
 
 @export_group("Roles")
 ## Enemies: the part this character plays in the objective of its battle (see BossObjective).
