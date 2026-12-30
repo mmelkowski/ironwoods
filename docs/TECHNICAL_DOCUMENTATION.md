@@ -9,10 +9,17 @@ This file documents **the code as delivered**: architecture, scripts, APIs, sign
 > **[T] added in an earlier revision**: the gate map (expedition selection before the team selection): site picking, Choose Team, destination reaching the run, Back button, Esc closing the gate, Hub menu layer.
 > **[U] added in an earlier revision**: spawn zones (4.5b), walls on the TileMapLayer (4.5c) and the move action (4.5d, 6).
 > **[U] added in the previous revision**: the objectives (boss, destroy object, rescue a hostage, 4.9), character roles and behaviour flags (3.1), the neutral team (4.3), object-only spawn zones (4.5b), the card push with the cone (4.5e), and the debug expedition generator (11).
-> **[U] added in this revision**: the **event system** (3.9, 3.10, 8.2: random and fixed events on EVENT nodes, choices with costs, effects, tags), the **owner's head icon on the cards** (6), and the `KillRoleObjective` freed-target fix (4.9).
+> **[U] added in an earlier revision**: the **event system** (3.9, 3.10, 8.2: random and fixed events on EVENT nodes, choices with costs, effects, tags), the **owner's head icon on the cards** (6), and the `KillRoleObjective` freed-target fix (4.9).
+> **[T] added in this revision**: forge crafting, item equipping in the team menu and item effects in expeditions (3.11, 7.3, 7.5).
 > **[D]** = exists in the project but its file was not shared with the documentation author (now only `tools/make_enemy_catalog.gd` and `CardData.closest_in_range`, which `battle.gd` calls).
 
-**Changes in this revision (events, card owner icon, objective fix)** [U]
+**Changes in this revision (forge and items)** [T]
+* **Items** (3.11): `ItemData`, `ItemEffect` (+ `ItemMaxHealth`, `ItemStartingArmor`), `ItemCatalog`, `tools/make_test_items.gd`.
+* **Forge menu** (7.3): `menu_forge.gd`. `PlayerProfile.crafted_items`, `GameState.items` / `can_craft_item` / `craft_item`.
+* **Equipping** (7.5): `CharacterData.item_slots`, item slots in `HeroSlot`, the code-built `ItemPicker`, `RunState.equipment`.
+* **Effects**: `HeroStats` is the single place for max health and starting armor; used by `menu_gate`, `Character.setup`, `Battle`, camps and health events.
+
+**Changes in an earlier revision (events, card owner icon, objective fix)** [U]
 * **Events** (3.9, 3.10, 8.2): EVENT nodes now play a real event: a text and a few choices, each choice applying `EventEffect`s to the run (gain or spend loot, heal or damage the party). New Resources `EventData`, `EventChoice`, `EventEffect` (+ `EventGainLoot`, `EventSpendLoot`, `EventHealParty`, `EventDamageParty`), `EventCatalog` (`data/event_catalog.tres`), the static `EventGenerator` (seeded weighted draw filtered by tags) and the code-built window `EventDialog`. `ExpeditionNode.event` fixes an event by hand; an empty field draws one. Events use the expedition's `enemy_tags` as their biome tags. `ExpeditionData` gets `get_event_pool()` and event validation; `RunState` gets `seen_events`, `get_loot`, `can_afford`, `spend_loot`, `has_seen_event`, `mark_event_seen`; `expedition.gd` replaces the event stub. New tool `tools/make_events.gd` (11).
 * **Card owner icon** (6): the card view shows the head of the hero who owns the card in `%CharIcon` (a `Sprite2D`, top right), fed from `card.caster.data.get_head_texture()`. Only `card_view.gd` changed; `Hand` is untouched.
 
@@ -78,7 +85,7 @@ This file documents **the code as delivered**: architecture, scripts, APIs, sign
  Data:       HeroCatalog / ExpeditionCatalog / BuildingCatalog  (.tres, validated at startup)
 ```
 
-Flow of one expedition: gate building → `menu_gate_map` (pick a site, `expedition_id`) → `menu_gate` (pick the team) → `menu_gate.launch()` → `GameState.start_run()` → `SceneManager.go_to(&"expedition")` →
+Flow of one expedition: gate building → `menu_gate_map` (pick a site, `expedition_id`) → `menu_gate` (pick the team) → `menu_gate.launch()` → `GameState.start_run()` → `run.equip()` for each hero → `SceneManager.go_to(&"expedition")` →
 `expedition.gd` enters the START node and saves → player clicks a node → `RunState.enter_node()` →
 battle node: `SceneManager.go_to(&"battle")` → `Battle._start_from_run()` → battle ends → `_record_result()` writes health + `battle_result` into the run →
 `leave_battle()` → expedition `_ready()` → `_resume_node()` reads the result, resolves the node (loot, save) → ... → END node or abandon or defeat →
@@ -94,9 +101,9 @@ battle node: `SceneManager.go_to(&"battle")` → `Battle._start_from_run()` → 
 * `is_changing() -> bool`: true during a change (used by the pause menu).
 
 ### 2.2 `GameState` (`GameState.gd`, extends Node)
-Variables: `hero_catalog`, `expeditions` (ExpeditionCatalog), `buildings` (BuildingCatalog), `profile` (PlayerProfile), `run` (RunState or null),
+Variables: `hero_catalog`, `expeditions` (ExpeditionCatalog), `buildings` (BuildingCatalog), `items` (ItemCatalog), `profile` (PlayerProfile), `run` (RunState or null),
 `can_save` (false until a game is started from the main menu), `save_slot`, `save_name`, `load_error`.
-Catalog paths (const): `res://data/hero_catalog.tres`, `res://data/expedition_catalog.tres`, `res://data/building_catalog.tres`. Catalogs are validated in `_ready()` (warnings in Output).
+Catalog paths (const): `res://data/hero_catalog.tres`, `res://data/expedition_catalog.tres`, `res://data/building_catalog.tres`, `res://data/item_catalog.tres` (`ItemCatalog.PATH`). Catalogs are validated in `_ready()` (warnings in Output).
 `_ready()` creates a **default test profile** so any scene can be run alone (F6); it is never saved (`can_save` false).
 
 | Method | Purpose |
@@ -110,19 +117,20 @@ Catalog paths (const): `res://data/hero_catalog.tres`, `res://data/expedition_ca
 | `get_run_team() / get_run_fighters()` | Heroes of the run / those with health > 0. |
 | `get_building_level(id)`, `are_requirements_met(b)`, `get_next_building_level(b)`, `can_upgrade_building(b)`, `upgrade_building(b)` | Buildings logic. `upgrade_building` pays, sets the level, unlocks the location, **saves**. |
 | `has_run()`, `get_run_expedition()`, `start_run(expedition_id, team)` | Run access. |
+| `can_craft_item(item)`, `craft_item(item)` | Forge: not already owned, forge level (`FORGE_ID`) high enough, affordable. `craft_item` pays, adds the item and **saves**. |
 | `end_run(completed) -> {"loot", "bonus"}` | Moves the run loot into the profile (**always 100%**), adds `completion_bonus` only if `completed`, clears the run, **saves**. |
 
 ### 2.3 `PlayerProfile` (RefCounted, persistent)
-Fields: `unlocked_heroes: Array[StringName]`, `resources: Dictionary` (id → int), `unlocked_locations: Array[StringName]`, `upgrade_levels: Dictionary` (building id → level), `completed_expeditions: Array[StringName]` (expeditions finished at least once).
+Fields: `unlocked_heroes: Array[StringName]`, `resources: Dictionary` (id → int), `unlocked_locations: Array[StringName]`, `upgrade_levels: Dictionary` (building id → level), `completed_expeditions: Array[StringName]` (expeditions finished at least once), `crafted_items: Array[StringName]` (forged items, owned for good).
 Signals: `resources_changed`, `locations_changed`.
-Methods: `unlock_hero`, `is_hero_unlocked`, `get_resource`, `add_resource`, `can_afford(cost)`, `spend(cost) -> bool`, `unlock_location`, `is_location_unlocked`, `get_upgrade_level`, `set_upgrade_level`, `complete_expedition(id)` (idempotent), `is_expedition_completed(id)` (used by `UnlockCompletedExpedition` and the gate map), `to_dict()`, `static from_dict(d)`.
-`completed_expeditions` is saved (`"completed_expeditions"`); a save from an older version simply has none. **Who calls `complete_expedition` was not shared** (expected: `GameState.end_run(true)`; to verify, see the checklist).
+Methods: `unlock_hero`, `is_hero_unlocked`, `get_resource`, `add_resource`, `can_afford(cost)`, `spend(cost) -> bool`, `unlock_location`, `is_location_unlocked`, `get_upgrade_level`, `set_upgrade_level`, `complete_expedition(id)` (idempotent), `add_item(id)`, `has_item(id)`, `is_expedition_completed(id)` (used by `UnlockCompletedExpedition` and the gate map), `to_dict()`, `static from_dict(d)`.
+`completed_expeditions` is saved (`"completed_expeditions"`); a save from an older version simply has none. `GameState.end_run(true)` calls `complete_expedition`.
 A building is "built" when its location is unlocked and its level is ≥ 1.
 
 ### 2.4 `RunState` (RefCounted, temporary, serializable)
 Fields: `expedition_id`, `team: Array[StringName]`, `hero_health: Dictionary` (hero id → current health), `current_node_id`, `visited_nodes`,
-`node_resolved: bool`, `battle_result: BattleResult {NONE, VICTORY, DEFEAT}`, `loot: Dictionary`, `rng_seed: int` (chosen at the start; fights and events are drawn from it, see 3.8 and 3.10), `seen_events: Array[StringName]` (events already met in this run).
-Methods: `static start(expedition_id, heroes)` (heroes at full `max_health`, TODO forge upgrades), `enter_node(id)` (sets `node_resolved = false`, resets `battle_result`),
+`node_resolved: bool`, `battle_result: BattleResult {NONE, VICTORY, DEFEAT}`, `loot: Dictionary`, `rng_seed: int` (chosen at the start; fights and events are drawn from it, see 3.8 and 3.10), `seen_events: Array[StringName]` (events already met in this run), `equipment: Dictionary` (hero id → `Array[StringName]` of item ids).
+Methods: `static start(expedition_id, heroes)` (heroes at full `max_health`), `equip(hero, item_ids)` (stores the items and sets full health with them), `get_hero_items(hero_id)`, `get_max_health(hero)` (items included: **use this inside a run, never `hero.max_health`**), `enter_node(id)` (sets `node_resolved = false`, resets `battle_result`),
 `resolve_node()`, `get_health`, `set_health`, `is_hero_alive` (>0), `add_loot`, `get_loot(id)`, `can_afford(cost)` / `spend_loot(cost) -> bool` (the **loot carried by the run**, not the hub stock; a stock that reaches 0 is erased so the end-of-run summary has no empty line), `has_seen_event(id)`, `mark_event_seen(id)`, `to_dict()`, `static from_dict(d)` (an older save has no `seen_events`: none seen).
 **Rule:** the next node can only be chosen when `node_resolved` is true.
 
@@ -140,6 +148,7 @@ Methods: `static start(expedition_id, heroes)` (heroes at full `max_health`, TOD
 | `unlocked_by_default` | Hero is part of a new game's roster. |
 | `tileset`, `tile_coords` (in tiles), `size_in_tiles`, `head_position` (px, default (16, 8)) | Sprite cut from the tileset. |
 | `max_health`, `starting_armor` | Armor is a health layer, not a status. |
+| `item_slots` (0 to 3, default 1) | Heroes: how many forged items they can wear (3.11). |
 | `starting_statuses: Dictionary[StatusData, int]` | Statuses applied at spawn through `Character.apply_status` (e.g. Evasion 2, Bleeding 1). Replaces the removed `starting_evasion`. |
 | `deck: Array[CardData]` | Heroes: cards added to the shared pile. |
 | `actions: Dictionary[EnemyAction, int]` | Enemies: what it can do on its turn, **action → weight** (higher = more often; `{goblin_stab: 3, goblin_throw: 1}` stabs 3 times out of 4). One usable action is picked at random each turn (rules in 4.6: negative weight counts as 0, all weights 0 = equal chances, a 0 next to positive weights is never picked). **No action = a basic melee attack with a warning** (replaces the removed `attack_damage` / `attack_range`). See 3.7. |
@@ -241,14 +250,14 @@ Rules: **one-shot** (only the current intent; the enemy picks a random target ag
 * `BuildingData`: `id` (**must equal the `location_id` of its `HubLocation`**), `display_name`, `description`, `built_at_start`, `requires: Dictionary[StringName,int]` (building id → min level), `levels: Array[BuildingLevel]` (`levels[0]` = construction = level 1, then upgrades). `get_max_level()`, `get_level_data(level)` (1-based).
 * `BuildingCatalog`: `buildings`, `get_building(id)`, `validate()` (empty/duplicate ids, no levels, unknown requirements).
 
-### 3.6 Unlock conditions (resources) [T for definition; applied by the gate map [U]]
+### 3.6 Unlock conditions (resources) [T for definition; use by the gate map [U]]
 Requirements for an expedition location of the map to be available. Authored in the inspector ("Add element" > "New ...").
 * `UnlockCondition` (Resource, base): `is_met(profile: PlayerProfile) -> bool` (base: always true), `describe() -> String` (short text for the player, base: empty).
 * `UnlockBuildingLevel`: `building_id`, `level` (1 to 20). Met when `profile.get_upgrade_level(building_id) >= level`. `describe()`: "Build the X" / "Upgrade the X to level N" (name from `GameState.buildings`).
 * `UnlockCompletedExpedition`: `expedition_id`. Met when `profile.is_expedition_completed(expedition_id)`. `describe()`: `Complete "Name"`.
 * To add a kind of requirement (a hero unlocked, an amount of a resource...): new script extending `UnlockCondition`, override `is_met` and `describe`. It then appears in the list.
 * The list lives in `ExpeditionData.unlock_conditions` (3.4), with `locked_display` and `unlock_hint` for what the map shows while it is locked. `validate()` flags empty entries.
-**Nothing evaluates the list yet**: the gate map shows every site as `UNLOCKED` (see 7.4, "To do").
+`menu_gate_map.gd` applies the list when the map opens (7.4) [U].
 
 ### 3.7 Enemy actions (`EnemyAction`, `EnemyIntent`, `IntentOverlay`) [T]
 **`EnemyAction`** (`@tool` Resource, one `.tres` per action, listed in `CharacterData.actions` with a weight). Fields:
@@ -306,6 +315,23 @@ An EVENT node shows a short scene with a few choices (a trade, a rest, a story).
 
 ---
 
+### 3.11 Items (forge) and `HeroStats` [T]
+Items change how a hero plays without making lower-level content irrelevant; a stronger bonus can carry a drawback.
+* `ItemData` (`@tool` Resource): `id`, `display_name`, `description`, `icon`, `forge_level` (1 to 20), `cost: Dictionary[StringName, int]`, `effects: Array[ItemEffect]`. `describe_effects()`, `get_max_health_bonus()`, `get_armor_bonus()`.
+* `ItemEffect` (`@tool`, base): `describe()`, `get_max_health_bonus()`, `get_armor_bonus()`. Subclasses `ItemMaxHealth` (`amount`, may be negative) and `ItemStartingArmor` (`amount`). A new kind of effect also needs a getter and its use in the game code.
+* `ItemCatalog` (`@tool`, `data/item_catalog.tres`): `items`, `get_item(id)`, `validate()`.
+* `HeroStats` (static): `get_max_health(hero, item_ids)` (at least 1), `get_starting_armor(hero, item_ids)` (at least 0). Unknown item ids are ignored.
+
+| Item (`id`) | Effect | Cost (placeholder) | Forge level |
+|---|---|---|---|
+| Iron Plate (`iron_plate`) | +10 armor each battle | 4 stone, 2 wood | 1 |
+| Blood Armor (`blood_armor`) | +20 armor each battle, -25 max health | 6 stone, 4 wood | 1 |
+| Ox Amulet (`ox_amulet`) | +20 max health | 2 stone, 6 wood | 1 |
+
+The files are in `data/items/`; the table shows what the tool creates.
+
+---
+
 ## 4. Battle (`battle.gd`, `class_name Battle`, Node2D)
 
 ### 4.1 Scene tree to build (`battle.tscn`)
@@ -329,7 +355,7 @@ Set full-screen HUD containers to Mouse Filter = Ignore (otherwise characters an
 `_ready()`: `_start_from_run()` (inside an expedition) else `roster` (battle tested alone).
 `_ready()` first calls `_setup_walls()` (4.5c). `_start_from_run()`: reads the current node's `encounter`, sets `spawn_pattern` and `objective` from it (`objective_scene` if any), builds the roster = `GameState.get_run_fighters()` + `encounter.enemies`, `_in_expedition = true`.
 `start_battle(characters)`: spawns by `data.team` (`allies` / `enemies` / `neutrals`; positions come from the spawn zones, 4.5b). A neutral is a child of `%Enemies` like the enemies, but its click area is not pickable and it never connects `clicked`, so it cannot be selected or hovered, faces everyone, builds the deck from the living allies, assigns enemy targets, starts the objective, starts the player turn.
-Heroes spawn with their carried-over health (`Character.setup(data, start_health)`).
+Heroes spawn with their carried-over health (`Character.setup(data, start_health, item_ids)`; `Battle._worn_items(data)` gives the items of a hero inside an expedition, none otherwise).
 
 ### 4.4 Public API (used by UI)
 `can_play_card(card)`, `get_valid_targets(card)`, `get_max_picks(card)`, `allows_repeat_picks(card)` (CHAINED), `get_pickable_targets(card, selected)`, `is_valid_selection(card, selected)`,
@@ -488,7 +514,7 @@ All generated or label Controls must use Mouse Filter = Ignore so the character 
 
 Constants: `TILE_SIZE` 32, `INTENT_CUTOUT_SIZE` 16x16, `STATUS_ICON_SIZE` and `STATUS_FONT_SIZE` (pixels **before** the UI scale; developer: 80 / 40), `UI_HEIGHT_ABOVE_HEAD` (developer: 20), `CLICK_RADIUS_FACTOR`.
 
-`setup(data, start_health := -1)`; `_apply_data()`: joins group `allies`/`enemies`, builds the AtlasTexture sprite, sets the click circle radius, `_place_ui()`, `health.initialize(max, start_health)`, `add_armor(starting_armor)`, applies every `starting_statuses` entry through `apply_status`.
+`setup(data, start_health := -1, item_ids := [])`; `_apply_data()`: joins group `allies`/`enemies`, builds the AtlasTexture sprite, sets the click circle radius, `_place_ui()`, `health.initialize(HeroStats max health, start_health)`, `add_armor(HeroStats starting armor)`, applies every `starting_statuses` entry through `apply_status`.
 Click radius: delivered formula `size.x * |sprite.scale.x| / 2 * CLICK_RADIUS_FACTOR`; **the developer uses `size.x * CLICK_RADIUS_FACTOR + 5`** (their own tweak). `shape.radius` is also the character radius used by the placement search (4.5). The circle size comes from `CharacterData.size_in_tiles`.
 
 Signals: `clicked(character)`, `died(character)`, `statuses_changed`, `form_changed(form)` [U].
@@ -574,7 +600,17 @@ Hub (Node2D, Hub.gd)
   `HeroSlot` scene: PanelContainer > VBox > `%NameLabel`, `%SpriteRect` (TextureRect, Ignore Size + Keep Aspect Centered, expand), `%StatsLabel`
   (Health / Armor / **Statuses** from `starting_statuses` via `_format_statuses()`, "-" if none / Cards).
 * **Carpentry** (`menu_carpentry.gd`, extends HubMenu) [U]: scene = Control with a close button and a VBox `%BuildingList`. Lists buildings whose requirements are met: name + level, description of the next level, cost, **Build/Upgrade** button (disabled if unaffordable). Purchase = `GameState.upgrade_building()`.
-* **Tavern / Forge**: buildings exist in data (via `tools/make_test_buildings.gd`) but **their menus are not written**.
+* **Forge** (`menu_forge.gd`, extends HubMenu) [T]: lists every catalog item (icon, name, effects, cost) with a **Craft** button, "Crafted" once owned, "Needs forge level N" below the level. Assigned as `menu_scene` of the forge `HubLocation`. Scene to build:
+```
+MenuForge (Control, full rect, Mouse Filter Stop, menu_forge.gd)
+├── Background (ColorRect)
+└── VBoxContainer
+	├── ResourceBar (HBoxContainer, ResourceBar.gd)
+	├── ScrollContainer (Size Flags Vertical: Expand)
+	│   └── %ItemList (VBoxContainer, Expand Fill)
+	└── CloseButton   (assign to `close_button`)
+```
+* **Tavern**: the building exists in data (via `tools/make_test_buildings.gd`) but **its menu is not written**.
 
 ### 7.4 Gate map: expedition selection [T]
 Flow: gate building (`HubLocation`) → **`menu_gate_map`** (pick an expedition site, **Choose Team**) → **`menu_gate`** (pick the team, **Launch**).
@@ -618,6 +654,15 @@ Sites live under a dedicated `ExpeditionSiteNodes` node on purpose: `_ready()` c
 
 ---
 
+### 7.5 Equipping items (team menu) [T]
+* `hero_slot.tscn`: an empty HBoxContainer `%InventorySlotsContainer` under `%StatsLabel`.
+* `HeroSlot.set_hero(hero, item_ids)` builds one square button per slot (icon, or "?" without icon, "+" when empty) with the item name below; health and armor include the items. Signal `item_slot_pressed(slot, index)`.
+* `ItemPicker` (`extends PopupPanel`, built in code): `open(current, wearers)` lists the crafted items, plus "Remove" for a filled slot; signal `item_chosen(item_id)` (`&""` = remove).
+* `menu_gate.gd`: keeps the choice while the menu is open (`_equipment`). One copy of each item: picking a worn one moves it. Removing a hero from the team frees their items. On launch, `run.equip(hero, items)`.
+* Equipment is fixed for the expedition and **is not remembered** for the next one (developer's choice).
+
+---
+
 ## 8. Expedition screen (`expedition.gd`, route `expedition`)
 
 ### 8.1 Scene tree to build
@@ -653,17 +698,18 @@ Scene: `NewGameButton`, `ContinueButton`, `LoadButton`, `QuitButton` (unique nam
 ---
 
 ## 10. Save system
+The run also saves `equipment` (`{ "knight": ["ox_amulet"] }`); older saves load with no items.
 
 * Files in `user://saves/`: `<id>.json` (id like `save_1760000000`), `<id>.json.bak` (previous version), `<id>.json.tmp` (only during a write). A legacy `user://save.json` is imported once as "Old save".
 * `SaveManager` (static): `new_slot_id()`, `write(slot, content)` (temp file → swap, old file kept as backup; adds `version` and `saved_at`), `read(slot, warn := true) -> {ok, data, error}` (falls back to the backup), `list_saves()` (newest first: `{id, ok, name, saved_at}`), `latest_slot()`, `delete(slot)`, `VERSION = 1` with a `_migrate()` hook.
 * Format:
 ```json
 { "version": 1, "saved_at": 1760000000.0, "name": "My adventure",
-  "profile": { "unlocked_heroes": ["knight"], "resources": {"wood": 6}, "unlocked_locations": ["gate","carpentry"], "upgrade_levels": {"gate":1,"carpentry":1}, "completed_expeditions": ["first_expedition"] },
+  "profile": { "unlocked_heroes": ["knight"], "resources": {"wood": 6}, "unlocked_locations": ["gate","carpentry"], "upgrade_levels": {"gate":1,"carpentry":1}, "completed_expeditions": ["first_expedition"], "crafted_items": ["ox_amulet"] },
   "run": null  /* or { "expedition_id", "team", "hero_health", "current_node_id", "visited_nodes", "node_resolved", "battle_result", "loot", "rng_seed", "seen_events" } */ }
 ```
 * `SaveUtils`: `to_strings`, `to_names`, `dict_to_json`, `int_dict_from_json`.
-* **Save moments:** `new_game`, hub `_ready`, expedition start, `_resolve()` (after each node), `end_run`, `upgrade_building`, manual save (pause menu). **Never mid-battle.** Saving is disabled while `can_save` is false (scene run alone).
+* **Save moments:** `new_game`, hub `_ready`, expedition start, `_resolve()` (after each node), `end_run`, `upgrade_building`, `craft_item`, manual save (pause menu). **Never mid-battle.** Saving is disabled while `can_save` is false (scene run alone).
 * A saved run is dropped (with an explicit warning) if its expedition, a hero or its node no longer exists.
 
 ---
@@ -681,6 +727,7 @@ Scene: `NewGameButton`, `ContinueButton`, `LoadButton`, `QuitButton` (unique nam
 * **`tools/make_test_location.gd`**: the two expeditions that test the three looks of a world-map location: `hollow_crypt` (TEASED until `first_expedition` is completed) and `sunken_watchtower` (HIDDEN until the carpentry is level 2). Simple graph, generated fights (tags `forest`), boss fight with the `BossObjective`. Not for debugging objectives.
 * **Each new expedition needs an `ExpeditionSite`** on the gate map, with its file in the site's `expedition` slot (see 7.4), to be launched from the game.
 * Tool scripts cannot call methods of scripts that are not `@tool` (they are placeholders in the editor: **properties and constants work, methods do not**). `CharacterData` is such a script, so the tools read `data.roles`, never `data.has_role()`.
+* `tools/make_test_items.gd`: creates `data/items/{iron_plate,blood_armor,ox_amulet}.tres` + `data/item_catalog.tres`. Running it again overwrites values but keeps assigned icons.
 * `tools/make_test_buildings.gd`: creates `data/buildings/{gate,carpentry,tavern,forge}.tres` + `data/building_catalog.tres` (gate and carpentry built at start; carpentry level 2 allows the forge; tavern needs carpentry 1).
 All of them overwrite their outputs when re-run.
 
@@ -714,6 +761,7 @@ Integration steps (**all done**, the developer confirmed the pause menu works):
 ---
 
 ## 13. Authoring workflows
+* **New item**: New Resource > `ItemData` in `data/items/`, set id, cost, forge level, icon and effects, then add it to `data/item_catalog.tres`. Rerunning `make_test_items.gd` rebuilds the catalog with its three items only.
 
 * **New hero/enemy**: `CharacterData.tres` (unique `id`, team, tileset coords, `head_position`, stats, `deck` for heroes). Add heroes to `data/hero_catalog.tres`. Enemies are referenced directly by encounters.
 * **New card**: `CardData.tres`; add it to a hero's `deck`. Hidden fields in the inspector depend on type and target type.
@@ -750,7 +798,7 @@ Integration steps (**all done**, the developer confirmed the pause menu works):
 * Walls: no pathfinding (a straight walk stops at the first wall), the `blocked` flag is per tile type, no damage when something is pushed into a wall. An `AStarGrid2D` built from the same tiles could be added if heroes must walk around walls.
 * Move action (4.5d): the pool is team-wide with no helper yet to add or regenerate moves (a card or character bonus would call `_set_moves`); the second character hit by a push is only damaged, not pushed (no chain reaction); `PUSH_DISTANCE`, the cone angle and the collision damage are constants of `battle.gd`; the preview does not explain why a push is refused (the arrow turns red); no sound or animation on impact.
 * Camp nodes are simple (heal 30%). **Events** (3.9, 3.10) are new and not confirmed yet: a choice with several `EventSpendLoot` effects checks each cost alone, not their sum; there are no conditions on a choice other than costs (no "needs a hero", "needs half health"); `rng` reaches the effects but none uses it yet; text is not localized and resource ids are shown capitalized (`ResourceBar.describe`); the result screen cannot show icons; events use the enemy tags as biome (one vocabulary); a node whose pool is empty falls back to the old stub; no sound or art by default. **The merchant** (temporary run upgrades and run-only cards) is **phase 2, after the upgrade system**: it needs run-level modifiers and extra cards in `RunState`, card ids and a card catalog, and a change to how `Battle` builds the deck. The gate destination is now chosen on the gate map (7.4); its unlock conditions are applied when it opens.
-* Tavern (buffs) and Forge menus are not written. Hero health upgrades are a TODO in `RunState.start()`.
+* The Tavern menu (buffs) is not written. Items only affect max health and starting armor. Percentage heals and damage use the modified max health (Blood Armor heals less at camps, Ox Amulet more).
 * Placeholder UI: text buttons for map nodes, code-built rows in lists, default font (blurry with pixel art), no audio, no settings menu. The health bar shows a number only (chunks every 10 points are planned).
 * Gate map: see 7.4 (the state is computed when the map opens; a second test site may still reuse `first_expedition`: give each site its own expedition file).
 * **Animal forms** (3.3c) are new and not confirmed yet. Forms work for hero cards only. Armor that a form gave is taken back as `min(amount, armor left)` whatever its source, so armor from other sources can be removed with it. The cast turn counts as one of the form's turns. The form's turns shown on the icon use the usual status number. Portraits keep the normal sprite. The sprite swap resizes the click circle and moves the UI, but a form sprite much bigger than the character may need a different `form_head_position`.
@@ -759,7 +807,7 @@ Integration steps (**all done**, the developer confirmed the pause menu works):
 * **Rescue card**: it is given to one hero (not stunned if possible) and moves to another if that hero dies; the hand can hold 7 cards while it is there (the layout of `Hand` with more than `MAX_HAND_SIZE` cards was not checked); it costs one action; the objective cannot be completed by anything else than playing that card.
 * **Enemy catalog**: nothing stops a boss or an object that has tags from being picked as an ordinary escort if it is listed in the `EnemyCatalog`.
 * **Card push** (4.5e) is documented from `battle.gd` only; its aiming input and preview (`TargetingController`, `TargetingOverlay`) were not shared with the documentation author.
-* Developer's local differences from the delivered files (see `PROJECT_CONTEXT.md` section 2): always ask for current files before editing `battle.gd`, `character.gd`, `CardInstance.gd`, `card_view.gd`, `main_menu.gd`, `HeroSlot.gd`, `CharacterData.gd`.
+* Developer's local differences from the delivered files (see `PROJECT_CONTEXT.md` section 2): always ask for current files before editing `battle.gd`, `character.gd`, `CardInstance.gd`, `card_view.gd`, `main_menu.gd`, `HeroSlot.gd`, `CharacterData.gd`. The same applies to `expedition.gd`, `menu_gate.gd`, `RunState.gd`, `GameState.gd` and `PlayerProfile.gd`.
 
 ---
 
@@ -779,6 +827,7 @@ Integration steps (**all done**, the developer confirmed the pause menu works):
 | Expedition | `ExpeditionNode.gd`, `ExpeditionData.gd`, `EncounterData.gd`, `ExpeditionMap.gd`, `ExpeditionNodeButton.gd`, `expedition.gd` |
 | Hub | `Hub.gd`, `HubLocation.gd`, `HubMenu.gd`, `menu_gate_map.gd` (+ `.tscn`), `ExpeditionSite.gd` (+ `expedition_site.tscn`), `menu_gate.gd`, `HeroPortrait.gd`, `HeroSlot.gd`, `menu_carpentry.gd`, `ResourceBar.gd`, `BuildingData.gd`, `BuildingLevel.gd` |
 | Events | `EventData.gd`, `EventChoice.gd`, `EventEffect.gd`, `EventGainLoot.gd`, `EventSpendLoot.gd`, `EventHealParty.gd`, `EventDamageParty.gd`, `EventCatalog.gd`, `EventGenerator.gd`, `EventDialog.gd` (+ `tools/make_events.gd`) |
+| Items | `ItemData.gd`, `ItemEffect.gd`, `ItemMaxHealth.gd`, `ItemStartingArmor.gd`, `ItemCatalog.gd`, `HeroStats.gd`, `ItemPicker.gd`, `menu_forge.gd`, `tools/make_test_items.gd` |
 | Unlock conditions | `UnlockCondition.gd`, `UnlockBuildingLevel.gd`, `UnlockCompletedExpedition.gd` |
 | Menus | `main_menu.gd` |
 | Editor tools | `tools/expedition_test_kit.gd`, `tools/make_test_expedition.gd`, `tools/make_test_location.gd`, `tools/make_test_buildings.gd`, `tools/make_events.gd` |

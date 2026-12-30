@@ -100,7 +100,11 @@ Language: **GDScript**. The project also uses a CRT shader addon (`addons/crt`),
 * Loot is defined **per expedition node** (`ExpeditionNode.loot`) and given when the node is resolved.
 * **Events** can also trade the loot carried by the run (never the hub stock): e.g. 2 stone for 4 wood (3.5).
 * Resources (wood, stone, iron...) are spent in the hub: the **carpentry workshop** builds and upgrades buildings.
-  Planned: the **tavern** (temporary expedition buffs, team selection helpers) and the **forge** (permanent upgrades / crafting items to loot or start with).
+  Planned: the **tavern** (temporary expedition buffs, team selection helpers) and The **forge** (delivered) crafts items that a hero can wear for an expedition.
+
+* **No permanent power upgrades** (decided, to avoid power creep): every expedition stays dangerous and is chosen for what it gives or for a quest. The forge therefore **crafts items** instead of upgrading heroes.
+* Items: crafted once with hub resources, never lost, one copy each, equipped in the team menu before an expedition and fixed during it. A hero has 1 slot by default; some (e.g. a Guardian) may have more. The last equipment is not remembered (not needed for now).
+* A drawback is a welcome way to balance a strong item (Blood Armor); not every item has one. A proposed Cloak giving Evasion every battle was judged too powerful.
 
 ### 3.4 Saves (decided)
 * **Multiple named save files**. The chosen file is the one all saves go to.
@@ -153,6 +157,7 @@ Roadmap that was followed:
 | - | **Provocation**: status effect `PROVOKE`; a card re-aims the planned action of the enemies it hits at its caster (`Battle._provoke`; an AOE spot moves onto the caster); one-shot | Delivered (`battle.gd`, `StatusData.gd`, `StatusComponent.gd`), [U] |
 | - | **Character animations**: `hit_animation` / `dodge_animation` played from `%AnimationPlayer` in `character.gd`; form status icon hidden when the form changes the sprite | Delivered (`character.gd`), [U] |
 | - | **Fix**: `KillRoleObjective._alive_count()` crashed on a freed target (`has` on a typed array); now checks `is_instance_valid` | Delivered, [U] (reported by the developer, found while playing the Enrage card) |
+| 16 | **Forge and items** (crafting, item slots and picker in the team menu, effects in battles, camps and events) | **Done, confirmed** |
 
 **Opened loose ends:**
 * `HealthComponent` still contains its old evasion code (`evasion`, `add_evasion`, `evasion_changed`, `dodged`), now unused: the file has not been seen by the agent, ask for it to remove it (and keep any "Dodged" feedback working by emitting from `Character.take_hit`).
@@ -165,12 +170,12 @@ Roadmap that was followed:
 
 ## 5. Backlog / next steps (suggested order)
 
-1. **Verify the [U] items** (technical doc section 16: events, card owner icon, objective fix, forms, objectives, move action, statuses, Expedition scene) and send `health_component.gd` to remove the dead evasion code. Report any Output warning.
-2. **The upgrade system** (the developer's next big topic, to be designed with them: forge and/or tavern; permanent upgrades and temporary expedition buffs; hero health upgrades are a TODO in `RunState.start()`; data model for items or upgrades and how they change heroes, probably reusing `StatusData` / `starting_statuses`-like data).
-3. **Events, phase 2: the merchant**, **after** the upgrade system (3.5): run-level buffs and extra cards in `RunState` (ids only, serializable), a card catalog and card ids, a change in how `Battle` builds the deck, and an `OpenShop`-style effect. Smaller event follow-ups: choice conditions, seeded gambles, an ambush effect (start a battle), more events per biome, art, an event node in the forest debug expeditions.
+1. **Verify the [U] items** (see the legend at the top of the technical doc: events, card owner icon, objective fix, forms, objectives, move action, statuses, Expedition scene) and send `health_component.gd` to remove the dead evasion code. Report any Output warning.
+2. **Forge follow-ups and tavern**: balance item costs and values, item icons, more items (single-use or card-changing ones were left for later); then the **tavern** (temporary expedition buffs), to be planned first.
+3. **Events, phase 2: the merchant**, **after** the upgrade system (3.5; the forge part is done): run-level buffs and extra cards in `RunState` (ids only, serializable), a card catalog and card ids, a change in how `Battle` builds the deck, and an `OpenShop`-style effect. Smaller event follow-ups: choice conditions, seeded gambles, an ambush effect (start a battle), more events per biome, art, an event node in the forest debug expeditions.
 4. **Status follow-ups**: hover tooltip (name + description) on status icons (needs a hover test that does not block clicks), show the charge bonus on the card UI (`Battle.get_charge_bonus_damage` is ready), `USES` hooks (e.g. a vulnerability consumed on hit), `DISPEL` (remove buffs, mirror of Cleanse), partial cleanse ("remove 1 debuff"), more statuses (Weakness, Strength...), card descriptions generated from effects.
 5. **Battle follow-ups**: **waves** objective (needs a public spawn function on `Battle`), a gameplay effect for AMBUSH / AMBUSHED (e.g. a free first turn), pathfinding around walls (an `AStarGrid2D` from the same tiles), the second character hit by a push is only damaged (no chain reaction), enemy intents use the unseeded random generator.
-6. **Tavern** (temporary expedition buffs before launching; possibly move team selection there) and **Forge** (permanent upgrades / craftable items taken on expeditions): see item 2.
+6. **Tavern**: possibly move team selection there (see item 2).
 7. **Expedition content**: more expeditions and sites on the gate map (each needs its own expedition file and an `ExpeditionSite`), node icons/art, possibly procedural generation, rewards choices, hero deck editing.
 8. **Visual health system** (chunks every 10 points on the health/armor bars, the developer mentioned it for later).
 9. Polish: themes/fonts (default font is blurry with pixel art), animations, audio, settings menu, localization (event texts and resource names are plain strings), export testing (saves use `user://saves`), a consistent UI scaling strategy for 1920x1080.
@@ -179,6 +184,7 @@ Roadmap that was followed:
 
 ## 6. Design decisions worth remembering (and why)
 
+* **`HeroStats` is the one place for item-modified stats**; inside a run use `RunState.get_max_health(hero)`, never `hero.max_health`. Items are saved as ids.
 * **Resources (`.tres`) over YAML**: typed, editable in the inspector, git friendly.
 * **Components over inheritance**: `HealthComponent` is a child node of any character.
 * **`CardData` (static, shared) vs `CardInstance` (runtime copy)**: buffs (critical, bonus damage) must not leak into the shared resource.
