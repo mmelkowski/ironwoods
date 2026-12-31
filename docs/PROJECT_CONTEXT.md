@@ -23,6 +23,7 @@ Language: **GDScript**. The project also uses a CRT shader addon (`addons/crt`),
 
 ## 2. How to work with this developer (IMPORTANT)
 
+* **Prefers nodes placed in the scene** over nodes spawned by code (buttons, labels...): expose an `@export` or a `%UniqueName` and say what to add in the editor. This applies to future features too.
 * Communicates in **English** (French locale). Wants **concise, practical** answers.
 * **Do NOT start a headless Godot / run Godot in the sandbox.** Explicit request: *"Give me the code and I will do the testing."*
   Review code statically and carefully instead.
@@ -100,11 +101,13 @@ Language: **GDScript**. The project also uses a CRT shader addon (`addons/crt`),
 * Loot is defined **per expedition node** (`ExpeditionNode.loot`) and given when the node is resolved.
 * **Events** can also trade the loot carried by the run (never the hub stock): e.g. 2 stone for 4 wood (3.5).
 * Resources (wood, stone, iron...) are spent in the hub: the **carpentry workshop** builds and upgrades buildings.
-  Planned: the **tavern** (temporary expedition buffs, team selection helpers) and The **forge** (delivered) crafts items that a hero can wear for an expedition.
+  The **tavern** (delivered) teaches meals that buff the team for an expedition; the **forge** (delivered) crafts items that a hero can wear for an expedition.
 
 * **No permanent power upgrades** (decided, to avoid power creep): every expedition stays dangerous and is chosen for what it gives or for a quest. The forge therefore **crafts items** instead of upgrading heroes.
 * Items: crafted once with hub resources, never lost, one copy each, equipped in the team menu before an expedition and fixed during it. A hero has 1 slot by default; some (e.g. a Guardian) may have more. The last equipment is not remembered (not needed for now).
 * A drawback is a welcome way to balance a strong item (Blood Armor); not every item has one. A proposed Cloak giving Evasion every battle was judged too powerful.
+* **Meals (tavern)**: a meta-progression tool like the forge. A recipe is **paid once** (no cost per expedition, so the player never forgets being charged). One meal for the whole team; some have a drawback. The selected meal **stays selected** after returning to town, and a button clears it. Recipes have an unlock flag: starting ones unlocked by default, others by expedition, building level or a future quest.
+* **Costs are written as dictionaries** (`{&"wood": x, &"stone": y}`), not positional arguments, so new resources are easy to add. Buying should use **one shared code path** for every building, not one per menu.
 
 ### 3.4 Saves (decided)
 * **Multiple named save files**. The chosen file is the one all saves go to.
@@ -158,6 +161,8 @@ Roadmap that was followed:
 | - | **Character animations**: `hit_animation` / `dodge_animation` played from `%AnimationPlayer` in `character.gd`; form status icon hidden when the form changes the sprite | Delivered (`character.gd`), [U] |
 | - | **Fix**: `KillRoleObjective._alive_count()` crashed on a freed target (`has` on a typed array); now checks `is_instance_valid` | Delivered, [U] (reported by the developer, found while playing the Enrage card) |
 | 16 | **Forge and items** (crafting, item slots and picker in the team menu, effects in battles, camps and events) | **Done, confirmed** |
+| 17 | **Tavern, phase 1** (recipes, three test meals with health / armor effects, learn and select) | **Done, confirmed** |
+| - | Meal selection kept between expeditions, clear buttons in the tavern and team menu | Delivered, [U] |
 
 **Opened loose ends:**
 * `HealthComponent` still contains its old evasion code (`evasion`, `add_evasion`, `evasion_changed`, `dodged`), now unused: the file has not been seen by the agent, ask for it to remove it (and keep any "Dodged" feedback working by emitting from `Character.take_hit`).
@@ -171,11 +176,11 @@ Roadmap that was followed:
 ## 5. Backlog / next steps (suggested order)
 
 1. **Verify the [U] items** (see the legend at the top of the technical doc: events, card owner icon, objective fix, forms, objectives, move action, statuses, Expedition scene) and send `health_component.gd` to remove the dead evasion code. Report any Output warning.
-2. **Forge follow-ups and tavern**: balance item costs and values, item icons, more items (single-use or card-changing ones were left for later); then the **tavern** (temporary expedition buffs), to be planned first.
+2. **Forge rework** (next): `ItemData` extends `RecipeData`, `menu_forge.gd` extends `RecipeMenu`, `GameState.buy_recipe` replaces `craft_item`, keep `crafted_items`, costs as dictionaries in `tools/make_test_items.gd` (ask for that file), renaming `forge_level` to `required_level` means updating the item `.tres`. Also: iron is still in some building costs while only wood and stone exist. Later: balance, icons, more items and meals. More meal effects (damage, mana, redraws) were proposed as tavern phase 2; the developer stopped after phase 1, so do them only if asked.
 3. **Events, phase 2: the merchant**, **after** the upgrade system (3.5; the forge part is done): run-level buffs and extra cards in `RunState` (ids only, serializable), a card catalog and card ids, a change in how `Battle` builds the deck, and an `OpenShop`-style effect. Smaller event follow-ups: choice conditions, seeded gambles, an ambush effect (start a battle), more events per biome, art, an event node in the forest debug expeditions.
 4. **Status follow-ups**: hover tooltip (name + description) on status icons (needs a hover test that does not block clicks), show the charge bonus on the card UI (`Battle.get_charge_bonus_damage` is ready), `USES` hooks (e.g. a vulnerability consumed on hit), `DISPEL` (remove buffs, mirror of Cleanse), partial cleanse ("remove 1 debuff"), more statuses (Weakness, Strength...), card descriptions generated from effects.
 5. **Battle follow-ups**: **waves** objective (needs a public spawn function on `Battle`), a gameplay effect for AMBUSH / AMBUSHED (e.g. a free first turn), pathfinding around walls (an `AStarGrid2D` from the same tiles), the second character hit by a push is only damaged (no chain reaction), enemy intents use the unseeded random generator.
-6. **Tavern**: possibly move team selection there (see item 2).
+6. **Tavern**: possibly move team selection there.
 7. **Expedition content**: more expeditions and sites on the gate map (each needs its own expedition file and an `ExpeditionSite`), node icons/art, possibly procedural generation, rewards choices, hero deck editing.
 8. **Visual health system** (chunks every 10 points on the health/armor bars, the developer mentioned it for later).
 9. Polish: themes/fonts (default font is blurry with pixel art), animations, audio, settings menu, localization (event texts and resource names are plain strings), export testing (saves use `user://saves`), a consistent UI scaling strategy for 1920x1080.
@@ -185,6 +190,7 @@ Roadmap that was followed:
 ## 6. Design decisions worth remembering (and why)
 
 * **`HeroStats` is the one place for item-modified stats**; inside a run use `RunState.get_max_health(hero)`, never `hero.max_health`. Items are saved as ids.
+* **`RecipeData` / `RecipeMenu`** hold what every "pay once at a building" feature shares; a meal reuses `ItemEffect`. `HeroStats` reads the active meal itself, so callers don't pass it around.
 * **Resources (`.tres`) over YAML**: typed, editable in the inspector, git friendly.
 * **Components over inheritance**: `HealthComponent` is a child node of any character.
 * **`CardData` (static, shared) vs `CardInstance` (runtime copy)**: buffs (critical, bonus damage) must not leak into the shared resource.

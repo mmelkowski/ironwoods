@@ -11,9 +11,16 @@ This file documents **the code as delivered**: architecture, scripts, APIs, sign
 > **[U] added in the previous revision**: the objectives (boss, destroy object, rescue a hostage, 4.9), character roles and behaviour flags (3.1), the neutral team (4.3), object-only spawn zones (4.5b), the card push with the cone (4.5e), and the debug expedition generator (11).
 > **[U] added in an earlier revision**: the **event system** (3.9, 3.10, 8.2: random and fixed events on EVENT nodes, choices with costs, effects, tags), the **owner's head icon on the cards** (6), and the `KillRoleObjective` freed-target fix (4.9).
 > **[T] added in this revision**: forge crafting, item equipping in the team menu and item effects in expeditions (3.11, 7.3, 7.5).
+> **[T] added in this revision**: the tavern (learning meals, selecting one, meals applied to the expedition) (3.12, 7.6).
+> **[U] added in this revision**: the meal selection kept between expeditions and the two "clear meal" buttons (7.6).
 > **[D]** = exists in the project but its file was not shared with the documentation author (now only `tools/make_enemy_catalog.gd` and `CardData.closest_in_range`, which `battle.gd` calls).
 
-**Changes in this revision (forge and items)** [T]
+**Changes in this revision (tavern and meals)**
+* **Recipes** (3.12) [T]: new shared base `RecipeData` (paid once, unlock flag and conditions) and shared menu `RecipeMenu`, meant to be reused by the forge.
+* **Tavern** (3.12, 7.6) [T]: `MealData`, `MealCatalog`, `menu_tavern.gd`, `tools/make_test_meals.gd`. `PlayerProfile.learned_meals` / `selected_meal` / `unlocked_recipes`, `RunState.meal_id`, `GameState.meals` / `can_buy_recipe` / `buy_recipe` / `select_meal` / `get_active_meal`. `HeroStats` adds the meal to hero stats.
+* **Selection kept and cleared by button** (7.6) [U]: `start_run` no longer clears the selection; optional exports `clear_button` (tavern) and `clear_meal_button` (team menu).
+
+**Changes in an earlier revision (forge and items)** [T]
 * **Items** (3.11): `ItemData`, `ItemEffect` (+ `ItemMaxHealth`, `ItemStartingArmor`), `ItemCatalog`, `tools/make_test_items.gd`.
 * **Forge menu** (7.3): `menu_forge.gd`. `PlayerProfile.crafted_items`, `GameState.items` / `can_craft_item` / `craft_item`.
 * **Equipping** (7.5): `CharacterData.item_slots`, item slots in `HeroSlot`, the code-built `ItemPicker`, `RunState.equipment`.
@@ -85,7 +92,7 @@ This file documents **the code as delivered**: architecture, scripts, APIs, sign
  Data:       HeroCatalog / ExpeditionCatalog / BuildingCatalog  (.tres, validated at startup)
 ```
 
-Flow of one expedition: gate building → `menu_gate_map` (pick a site, `expedition_id`) → `menu_gate` (pick the team) → `menu_gate.launch()` → `GameState.start_run()` → `run.equip()` for each hero → `SceneManager.go_to(&"expedition")` →
+Flow of one expedition: gate building → `menu_gate_map` (pick a site, `expedition_id`) → `menu_gate` (pick the team) → `menu_gate.launch()` → `GameState.start_run()` (copies the selected meal into the run) → `run.equip()` for each hero → `SceneManager.go_to(&"expedition")` →
 `expedition.gd` enters the START node and saves → player clicks a node → `RunState.enter_node()` →
 battle node: `SceneManager.go_to(&"battle")` → `Battle._start_from_run()` → battle ends → `_record_result()` writes health + `battle_result` into the run →
 `leave_battle()` → expedition `_ready()` → `_resume_node()` reads the result, resolves the node (loot, save) → ... → END node or abandon or defeat →
@@ -101,9 +108,9 @@ battle node: `SceneManager.go_to(&"battle")` → `Battle._start_from_run()` → 
 * `is_changing() -> bool`: true during a change (used by the pause menu).
 
 ### 2.2 `GameState` (`GameState.gd`, extends Node)
-Variables: `hero_catalog`, `expeditions` (ExpeditionCatalog), `buildings` (BuildingCatalog), `items` (ItemCatalog), `profile` (PlayerProfile), `run` (RunState or null),
+Variables: `hero_catalog`, `expeditions` (ExpeditionCatalog), `buildings` (BuildingCatalog), `items` (ItemCatalog), `meals` (MealCatalog), `profile` (PlayerProfile), `run` (RunState or null),
 `can_save` (false until a game is started from the main menu), `save_slot`, `save_name`, `load_error`.
-Catalog paths (const): `res://data/hero_catalog.tres`, `res://data/expedition_catalog.tres`, `res://data/building_catalog.tres`, `res://data/item_catalog.tres` (`ItemCatalog.PATH`). Catalogs are validated in `_ready()` (warnings in Output).
+Catalog paths (const): `res://data/hero_catalog.tres`, `res://data/expedition_catalog.tres`, `res://data/building_catalog.tres`, `res://data/item_catalog.tres` (`ItemCatalog.PATH`), `res://data/meal_catalog.tres` (`MealCatalog.PATH`). Catalogs are validated in `_ready()` (warnings in Output).
 `_ready()` creates a **default test profile** so any scene can be run alone (F6); it is never saved (`can_save` false).
 
 | Method | Purpose |
@@ -116,21 +123,23 @@ Catalog paths (const): `res://data/hero_catalog.tres`, `res://data/expedition_ca
 | `_ensure_starting_heroes()` (private) | Unlocks every catalog hero with `unlocked_by_default`. Run on `new_game` **and on every `load_game`**, so heroes added to the catalog later also appear in old saves. |
 | `get_run_team() / get_run_fighters()` | Heroes of the run / those with health > 0. |
 | `get_building_level(id)`, `are_requirements_met(b)`, `get_next_building_level(b)`, `can_upgrade_building(b)`, `upgrade_building(b)` | Buildings logic. `upgrade_building` pays, sets the level, unlocks the location, **saves**. |
-| `has_run()`, `get_run_expedition()`, `start_run(expedition_id, team)` | Run access. |
+| `has_run()`, `get_run_expedition()`, `start_run(expedition_id, team)` | Run access. `start_run` copies an owned `profile.selected_meal` into `run.meal_id` (the selection stays) and sets every hero to full health, meal included. |
+| `can_buy_recipe(recipe)`, `buy_recipe(recipe)` | Any `RecipeData`: not owned, unlocked, building level high enough, affordable. `buy_recipe` pays, gives it to the profile and **saves**. |
+| `select_meal(id)`, `get_active_meal()` | `select_meal` accepts `&""` (none) or a learned meal and **saves**. `get_active_meal` returns the run's meal, or the selected one when there is no run (null if none). `TAVERN_ID` is the tavern building. |
 | `can_craft_item(item)`, `craft_item(item)` | Forge: not already owned, forge level (`FORGE_ID`) high enough, affordable. `craft_item` pays, adds the item and **saves**. |
 | `end_run(completed) -> {"loot", "bonus"}` | Moves the run loot into the profile (**always 100%**), adds `completion_bonus` only if `completed`, clears the run, **saves**. |
 
 ### 2.3 `PlayerProfile` (RefCounted, persistent)
-Fields: `unlocked_heroes: Array[StringName]`, `resources: Dictionary` (id → int), `unlocked_locations: Array[StringName]`, `upgrade_levels: Dictionary` (building id → level), `completed_expeditions: Array[StringName]` (expeditions finished at least once), `crafted_items: Array[StringName]` (forged items, owned for good).
+Fields: `unlocked_heroes: Array[StringName]`, `resources: Dictionary` (id → int), `unlocked_locations: Array[StringName]`, `upgrade_levels: Dictionary` (building id → level), `completed_expeditions: Array[StringName]` (expeditions finished at least once), `crafted_items: Array[StringName]` (forged items, owned for good), `learned_meals: Array[StringName]`, `selected_meal: StringName` (meal of the next expeditions, `&""` = none), `unlocked_recipes: Array[StringName]` (recipes given by a quest or reward).
 Signals: `resources_changed`, `locations_changed`.
-Methods: `unlock_hero`, `is_hero_unlocked`, `get_resource`, `add_resource`, `can_afford(cost)`, `spend(cost) -> bool`, `unlock_location`, `is_location_unlocked`, `get_upgrade_level`, `set_upgrade_level`, `complete_expedition(id)` (idempotent), `add_item(id)`, `has_item(id)`, `is_expedition_completed(id)` (used by `UnlockCompletedExpedition` and the gate map), `to_dict()`, `static from_dict(d)`.
+Methods: `unlock_hero`, `is_hero_unlocked`, `get_resource`, `add_resource`, `can_afford(cost)`, `spend(cost) -> bool`, `unlock_location`, `is_location_unlocked`, `get_upgrade_level`, `set_upgrade_level`, `complete_expedition(id)` (idempotent), `add_item(id)`, `has_item(id)`, `add_meal(id)`, `has_meal(id)`, `unlock_recipe(id)`, `is_recipe_unlocked(id)`, `is_expedition_completed(id)` (used by `UnlockCompletedExpedition` and the gate map), `to_dict()`, `static from_dict(d)`.
 `completed_expeditions` is saved (`"completed_expeditions"`); a save from an older version simply has none. `GameState.end_run(true)` calls `complete_expedition`.
 A building is "built" when its location is unlocked and its level is ≥ 1.
 
 ### 2.4 `RunState` (RefCounted, temporary, serializable)
 Fields: `expedition_id`, `team: Array[StringName]`, `hero_health: Dictionary` (hero id → current health), `current_node_id`, `visited_nodes`,
-`node_resolved: bool`, `battle_result: BattleResult {NONE, VICTORY, DEFEAT}`, `loot: Dictionary`, `rng_seed: int` (chosen at the start; fights and events are drawn from it, see 3.8 and 3.10), `seen_events: Array[StringName]` (events already met in this run), `equipment: Dictionary` (hero id → `Array[StringName]` of item ids).
-Methods: `static start(expedition_id, heroes)` (heroes at full `max_health`), `equip(hero, item_ids)` (stores the items and sets full health with them), `get_hero_items(hero_id)`, `get_max_health(hero)` (items included: **use this inside a run, never `hero.max_health`**), `enter_node(id)` (sets `node_resolved = false`, resets `battle_result`),
+`node_resolved: bool`, `battle_result: BattleResult {NONE, VICTORY, DEFEAT}`, `loot: Dictionary`, `rng_seed: int` (chosen at the start; fights and events are drawn from it, see 3.8 and 3.10), `seen_events: Array[StringName]` (events already met in this run), `equipment: Dictionary` (hero id → `Array[StringName]` of item ids), `meal_id: StringName` (meal of the whole team for this expedition; a run saved without it has none).
+Methods: `static start(expedition_id, heroes)` (heroes at full `max_health`), `equip(hero, item_ids)` (stores the items and sets full health with them), `get_hero_items(hero_id)`, `get_max_health(hero)` (items and meal included: **use this inside a run, never `hero.max_health`**), `enter_node(id)` (sets `node_resolved = false`, resets `battle_result`),
 `resolve_node()`, `get_health`, `set_health`, `is_hero_alive` (>0), `add_loot`, `get_loot(id)`, `can_afford(cost)` / `spend_loot(cost) -> bool` (the **loot carried by the run**, not the hub stock; a stock that reaches 0 is erased so the end-of-run summary has no empty line), `has_seen_event(id)`, `mark_event_seen(id)`, `to_dict()`, `static from_dict(d)` (an older save has no `seen_events`: none seen).
 **Rule:** the next node can only be chosen when `node_resolved` is true.
 
@@ -329,6 +338,22 @@ Items change how a hero plays without making lower-level content irrelevant; a s
 | Ox Amulet (`ox_amulet`) | +20 max health | 2 stone, 6 wood | 1 |
 
 The files are in `data/items/`; the table shows what the tool creates.
+
+### 3.12 Recipes and meals (tavern) [T]
+A **recipe** is bought once at a hub building and kept for good.
+* `RecipeData` (`@tool` Resource, base): `id`, `display_name`, `description`, `icon`, `required_level` (building level), `cost: Dictionary[StringName, int]` (paid once, empty = free), `unlocked_by_default`, `unlock_conditions: Array[UnlockCondition]`, `unlock_hint`. Subclasses override `get_building_id()`, `is_owned(profile)`, `add_to(profile)`, `describe_effects()`.
+* **Unlocked** (can be bought) when `unlocked_by_default`, or granted with `PlayerProfile.unlock_recipe(id)`, or all `unlock_conditions` are met. No flag and no condition = only a grant unlocks it. `get_unlock_text(profile)` is shown while locked. Unlocked is not owned: a default recipe still has to be paid.
+* `MealData` (extends `RecipeData`): `effects: Array[ItemEffect]` (the item effects are reused; a drawback is a negative amount). One meal applies to the whole team. `get_max_health_bonus()`, `get_armor_bonus()`.
+* `MealCatalog` (`@tool`, `data/meal_catalog.tres`): `meals`, `get_meal(id)`, `validate()`.
+* `HeroStats` adds the active meal (`GameState.get_active_meal()`) on top of the items, for `Team.ALLY` only, so `character.gd` and `battle.gd` needed no change.
+
+| Meal (`id`) | Effect | Cost (placeholder) | Unlock |
+|---|---|---|---|
+| Hearty Stew (`hearty_stew`) | +15 max health | 4 wood, 2 stone | default |
+| Dwarven Feast (`dwarven_feast`) | +15 armor each battle, -15 max health | 4 wood, 6 stone | default |
+| Hero's Banquet (`heros_banquet`) | +20 max health, +10 armor each battle | 10 wood, 8 stone | complete `first_expedition` |
+
+All need tavern level 1. Files in `data/meals/`. Meals only change max health and starting armor; another kind of effect (damage, mana, redraws) needs a new `ItemEffect` getter and its use in `battle.gd`.
 
 ---
 
@@ -610,7 +635,7 @@ MenuForge (Control, full rect, Mouse Filter Stop, menu_forge.gd)
 	│   └── %ItemList (VBoxContainer, Expand Fill)
 	└── CloseButton   (assign to `close_button`)
 ```
-* **Tavern**: the building exists in data (via `tools/make_test_buildings.gd`) but **its menu is not written**.
+* **Tavern** (`menu_tavern.gd`): see 7.6.
 
 ### 7.4 Gate map: expedition selection [T]
 Flow: gate building (`HubLocation`) → **`menu_gate_map`** (pick an expedition site, **Choose Team**) → **`menu_gate`** (pick the team, **Launch**).
@@ -661,6 +686,13 @@ Sites live under a dedicated `ExpeditionSiteNodes` node on purpose: `_ready()` c
 * `menu_gate.gd`: keeps the choice while the menu is open (`_equipment`). One copy of each item: picking a worn one moves it. Removing a hero from the team frees their items. On launch, `run.equip(hero, items)`.
 * Equipment is fixed for the expedition and **is not remembered** for the next one (developer's choice).
 
+### 7.6 Tavern and meals [T, except where marked]
+* **`RecipeMenu`** (`class_name`, extends `HubMenu`): needs a `%ItemList` VBoxContainer; builds one row per recipe (icon, name, effects, cost, button). Locked rows show a black icon, "???" and the unlock text; "Needs level N" below the required level. Overrides: `_get_recipes()`, `_get_buy_text()`, `_make_owned_button(recipe)`. The rows are still built in code.
+* **`menu_tavern.gd`** (extends `RecipeMenu`): "Learn" buys a meal; a learned meal has a Select / Selected toggle (clicking again removes it). Export `clear_button: Button` [U].
+* **Scene** `MenuTavern`: like `MenuForge` (7.3) with this script, plus a "Clear selection" `Button` assigned to `clear_button`. Assign it as `menu_scene` of the tavern `HubLocation`.
+* **Team menu** (`menu_gate.gd`): optional exports `meal_label: Label` (the chosen meal and its effects) and `clear_meal_button: Button` [U] (removes the meal and refreshes the hero stats). Buttons are disabled when no meal is selected.
+* The selection is **kept between expeditions** [U] until the player changes or clears it. The meal of a run lasts until the run ends.
+
 ---
 
 ## 8. Expedition screen (`expedition.gd`, route `expedition`)
@@ -705,11 +737,11 @@ The run also saves `equipment` (`{ "knight": ["ox_amulet"] }`); older saves load
 * Format:
 ```json
 { "version": 1, "saved_at": 1760000000.0, "name": "My adventure",
-  "profile": { "unlocked_heroes": ["knight"], "resources": {"wood": 6}, "unlocked_locations": ["gate","carpentry"], "upgrade_levels": {"gate":1,"carpentry":1}, "completed_expeditions": ["first_expedition"], "crafted_items": ["ox_amulet"] },
-  "run": null  /* or { "expedition_id", "team", "hero_health", "current_node_id", "visited_nodes", "node_resolved", "battle_result", "loot", "rng_seed", "seen_events" } */ }
+  "profile": { "unlocked_heroes": ["knight"], "resources": {"wood": 6}, "unlocked_locations": ["gate","carpentry"], "upgrade_levels": {"gate":1,"carpentry":1}, "completed_expeditions": ["first_expedition"], "crafted_items": ["ox_amulet"], "learned_meals": ["hearty_stew"], "selected_meal": "hearty_stew", "unlocked_recipes": [] },
+  "run": null  /* or { "expedition_id", "team", "hero_health", "current_node_id", "visited_nodes", "node_resolved", "battle_result", "loot", "rng_seed", "seen_events", "equipment", "meal_id" } */ }
 ```
 * `SaveUtils`: `to_strings`, `to_names`, `dict_to_json`, `int_dict_from_json`.
-* **Save moments:** `new_game`, hub `_ready`, expedition start, `_resolve()` (after each node), `end_run`, `upgrade_building`, `craft_item`, manual save (pause menu). **Never mid-battle.** Saving is disabled while `can_save` is false (scene run alone).
+* **Save moments:** `new_game`, hub `_ready`, expedition start, `_resolve()` (after each node), `end_run`, `upgrade_building`, `craft_item`, `buy_recipe`, `select_meal`, manual save (pause menu). **Never mid-battle.** Saving is disabled while `can_save` is false (scene run alone).
 * A saved run is dropped (with an explicit warning) if its expedition, a hero or its node no longer exists.
 
 ---
@@ -728,7 +760,8 @@ The run also saves `equipment` (`{ "knight": ["ox_amulet"] }`); older saves load
 * **Each new expedition needs an `ExpeditionSite`** on the gate map, with its file in the site's `expedition` slot (see 7.4), to be launched from the game.
 * Tool scripts cannot call methods of scripts that are not `@tool` (they are placeholders in the editor: **properties and constants work, methods do not**). `CharacterData` is such a script, so the tools read `data.roles`, never `data.has_role()`.
 * `tools/make_test_items.gd`: creates `data/items/{iron_plate,blood_armor,ox_amulet}.tres` + `data/item_catalog.tres`. Running it again overwrites values but keeps assigned icons.
-* `tools/make_test_buildings.gd`: creates `data/buildings/{gate,carpentry,tavern,forge}.tres` + `data/building_catalog.tres` (gate and carpentry built at start; carpentry level 2 allows the forge; tavern needs carpentry 1).
+* `tools/make_test_meals.gd`: creates `data/meals/{hearty_stew,dwarven_feast,heros_banquet}.tres` + `data/meal_catalog.tres`, costs written as dictionaries (`{&"wood": 4, &"stone": 2}`). Running it again overwrites values but keeps assigned icons.
+* `tools/make_test_buildings.gd`: creates `data/buildings/{gate,carpentry,tavern,forge}.tres` + `data/building_catalog.tres` (gate and carpentry built at start; carpentry level 2 allows the forge; tavern needs carpentry 1). The tool still puts **iron** in the costs of tavern level 2 and of the forge, but only wood and stone exist: unless the `.tres` files were edited, those cannot be paid.
 All of them overwrite their outputs when re-run.
 
 ---
@@ -763,6 +796,7 @@ Integration steps (**all done**, the developer confirmed the pause menu works):
 ## 13. Authoring workflows
 * **New item**: New Resource > `ItemData` in `data/items/`, set id, cost, forge level, icon and effects, then add it to `data/item_catalog.tres`. Rerunning `make_test_items.gd` rebuilds the catalog with its three items only.
 
+* **New meal**: New Resource > `MealData` in `data/meals/`, set id, `required_level`, cost, unlock (flag or conditions), icon and effects, then add it to `data/meal_catalog.tres`. Rerunning `make_test_meals.gd` rebuilds the catalog with its three meals only.
 * **New hero/enemy**: `CharacterData.tres` (unique `id`, team, tileset coords, `head_position`, stats, `deck` for heroes). Add heroes to `data/hero_catalog.tres`. Enemies are referenced directly by encounters.
 * **New card**: `CardData.tres`; add it to a hero's `deck`. Hidden fields in the inspector depend on type and target type.
   Armor card: SUPPORT, target SELF/ALLY, one `StatusApplication` with the `armor` status. Bleed attack: `StatusApplication` (TARGET) with `bleeding`. Cleanse: ALLY target, `cleanse` with stacks 1.
@@ -798,8 +832,8 @@ Integration steps (**all done**, the developer confirmed the pause menu works):
 * Walls: no pathfinding (a straight walk stops at the first wall), the `blocked` flag is per tile type, no damage when something is pushed into a wall. An `AStarGrid2D` built from the same tiles could be added if heroes must walk around walls.
 * Move action (4.5d): the pool is team-wide with no helper yet to add or regenerate moves (a card or character bonus would call `_set_moves`); the second character hit by a push is only damaged, not pushed (no chain reaction); `PUSH_DISTANCE`, the cone angle and the collision damage are constants of `battle.gd`; the preview does not explain why a push is refused (the arrow turns red); no sound or animation on impact.
 * Camp nodes are simple (heal 30%). **Events** (3.9, 3.10) are new and not confirmed yet: a choice with several `EventSpendLoot` effects checks each cost alone, not their sum; there are no conditions on a choice other than costs (no "needs a hero", "needs half health"); `rng` reaches the effects but none uses it yet; text is not localized and resource ids are shown capitalized (`ResourceBar.describe`); the result screen cannot show icons; events use the enemy tags as biome (one vocabulary); a node whose pool is empty falls back to the old stub; no sound or art by default. **The merchant** (temporary run upgrades and run-only cards) is **phase 2, after the upgrade system**: it needs run-level modifiers and extra cards in `RunState`, card ids and a card catalog, and a change to how `Battle` builds the deck. The gate destination is now chosen on the gate map (7.4); its unlock conditions are applied when it opens.
-* The Tavern menu (buffs) is not written. Items only affect max health and starting armor. Percentage heals and damage use the modified max health (Blood Armor heals less at camps, Ox Amulet more).
-* Placeholder UI: text buttons for map nodes, code-built rows in lists, default font (blurry with pixel art), no audio, no settings menu. The health bar shows a number only (chunks every 10 points are planned).
+* **Forge not yet on the shared recipe code**: `ItemData` should extend `RecipeData` and `menu_forge.gd` extend `RecipeMenu` (planned next). Items and meals only affect max health and starting armor. Percentage heals and damage use the modified max health (Blood Armor heals less at camps, Ox Amulet more).
+* Placeholder UI: text buttons for map nodes, code-built rows in lists (`RecipeMenu` included), default font (blurry with pixel art), no audio, no settings menu. The health bar shows a number only (chunks every 10 points are planned).
 * Gate map: see 7.4 (the state is computed when the map opens; a second test site may still reuse `first_expedition`: give each site its own expedition file).
 * **Animal forms** (3.3c) are new and not confirmed yet. Forms work for hero cards only. Armor that a form gave is taken back as `min(amount, armor left)` whatever its source, so armor from other sources can be removed with it. The cast turn counts as one of the form's turns. The form's turns shown on the icon use the usual status number. Portraits keep the normal sprite. The sprite swap resizes the click circle and moves the UI, but a form sprite much bigger than the character may need a different `form_head_position`.
 * **Objectives** (4.9) are new and not confirmed yet. A destroyable object needs three settings on its data (role + `acts` off + `can_be_moved` off); only `acts` is warned about. There is no `ExpeditionData.validate()` rule checking that a node using a boss / destroy / rescue objective really contains the matching character (the objectives log an error and fall back to kill-all at runtime; a validation would need the objective classes to be `@tool`).
@@ -828,6 +862,7 @@ Integration steps (**all done**, the developer confirmed the pause menu works):
 | Hub | `Hub.gd`, `HubLocation.gd`, `HubMenu.gd`, `menu_gate_map.gd` (+ `.tscn`), `ExpeditionSite.gd` (+ `expedition_site.tscn`), `menu_gate.gd`, `HeroPortrait.gd`, `HeroSlot.gd`, `menu_carpentry.gd`, `ResourceBar.gd`, `BuildingData.gd`, `BuildingLevel.gd` |
 | Events | `EventData.gd`, `EventChoice.gd`, `EventEffect.gd`, `EventGainLoot.gd`, `EventSpendLoot.gd`, `EventHealParty.gd`, `EventDamageParty.gd`, `EventCatalog.gd`, `EventGenerator.gd`, `EventDialog.gd` (+ `tools/make_events.gd`) |
 | Items | `ItemData.gd`, `ItemEffect.gd`, `ItemMaxHealth.gd`, `ItemStartingArmor.gd`, `ItemCatalog.gd`, `HeroStats.gd`, `ItemPicker.gd`, `menu_forge.gd`, `tools/make_test_items.gd` |
+| Recipes and tavern | `RecipeData.gd`, `RecipeMenu.gd`, `MealData.gd`, `MealCatalog.gd`, `menu_tavern.gd`, `tools/make_test_meals.gd` |
 | Unlock conditions | `UnlockCondition.gd`, `UnlockBuildingLevel.gd`, `UnlockCompletedExpedition.gd` |
 | Menus | `main_menu.gd` |
 | Editor tools | `tools/expedition_test_kit.gd`, `tools/make_test_expedition.gd`, `tools/make_test_location.gd`, `tools/make_test_buildings.gd`, `tools/make_events.gd` |
