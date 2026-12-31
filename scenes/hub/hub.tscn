@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" uid="uid://bu8egxg5q0gk1" path="res://assets/Isometric_pixel-art_room_diorama_tileset/isometricroomtileset(10).png" id="8_2mx8n"]
 [ext_resource type="PackedScene" uid="uid://7l8p1lrxe08j" path="res://scenes/hub/forge/menu_forge.tscn" id="8_17684"]
 [ext_resource type="Texture2D" uid="uid://7wpstepvtpcp" path="res://assets/Isometric_pixel-art_room_diorama_tileset/isometricroomtileset(5).png" id="9_dhidh"]
+[ext_resource type="PackedScene" uid="uid://ddtny6b66qh2e" path="res://scenes/hub/tavern/menu_tavern.tscn" id="10_2v8x0"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_xrivr"]
 font_size = 20
@@ -58,6 +59,7 @@ texture = ExtResource("8_2mx8n")
 position = Vector2(1249, 457)
 location_id = &"tavern"
 display_name = "Tavern"
+menu_scene = ExtResource("10_2v8x0")
 
 [node name="Sprite2D" parent="tavern" index="1" unique_id=333314467]
 texture = ExtResource("9_dhidh")

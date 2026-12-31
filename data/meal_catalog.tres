@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MealCatalog" format=3 uid="uid://c56idh1om6ci"]
+
+[ext_resource type="Script" uid="uid://c22lv5cc4n21" path="res://scripts/tavern/MealData.gd" id="1_461te"]
+[ext_resource type="Resource" uid="uid://dybspwin4xjv3" path="res://data/meals/hearty_stew.tres" id="2_u02ka"]
+[ext_resource type="Resource" uid="uid://2aoxfkyw0stf" path="res://data/meals/dwarven_feast.tres" id="3_8rv0r"]
+[ext_resource type="Resource" uid="uid://bttcbsurxuufk" path="res://data/meals/heros_banquet.tres" id="4_ym3w1"]
+[ext_resource type="Script" uid="uid://ygxn0eqdlktw" path="res://scripts/tavern/MealCatalog.gd" id="5_hynuh"]
+
+[resource]
+script = ExtResource("5_hynuh")
+meals = Array[ExtResource("1_461te")]([ExtResource("2_u02ka"), ExtResource("3_8rv0r"), ExtResource("4_ym3w1")])

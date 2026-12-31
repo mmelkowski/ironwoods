@@ -11,6 +11,10 @@ const DEFAULT_EXPEDITION_ID := &"first_expedition"
 var expedition_id: StringName = DEFAULT_EXPEDITION_ID
 ## Optional: a Label that shows the name of the chosen expedition.
 @export var title_label: Label
+## Optional: a Label that shows the meal chosen at the tavern.
+@export var meal_label: Label
+## Optional: a Button that removes the meal without going back to the tavern.
+@export var clear_meal_button: Button
 
 @export var hero_portrait_scene: PackedScene   # hero_portrait.tscn
 @export var hero_slot_scene: PackedScene       # hero_slot.tscn
@@ -46,6 +50,25 @@ func _ready() -> void:
 	if title_label != null:
 		var expedition := GameState.expeditions.get_expedition(expedition_id)
 		title_label.text = expedition.display_name if expedition != null else ""
+
+	if clear_meal_button != null:
+		clear_meal_button.pressed.connect(_on_clear_meal_pressed)
+	_refresh_meal()
+
+
+func _refresh_meal() -> void:
+	var meal := GameState.get_active_meal()
+	if meal_label != null:
+		meal_label.text = "Meal: none" if meal == null \
+				else "Meal: %s (%s)" % [meal.display_name, meal.describe_effects()]
+	if clear_meal_button != null:
+		clear_meal_button.disabled = meal == null
+
+
+func _on_clear_meal_pressed() -> void:
+	GameState.select_meal(&"")
+	_refresh_meal()
+	_refresh_team()  # health and armor shown without the meal
 
 
 func launch() -> void:

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MealData" format=3 uid="uid://2aoxfkyw0stf"]
+
+[ext_resource type="Script" uid="uid://dldglqavvsr4u" path="res://scripts/forge_item/ItemEffect.gd" id="1_vcvsl"]
+[ext_resource type="Script" uid="uid://hhx07a0kcy3e" path="res://scripts/forge_item/ItemStartingArmor.gd" id="2_r7syt"]
+[ext_resource type="Script" uid="uid://clamg7invcrvs" path="res://scripts/forge_item/ItemMaxHealth.gd" id="3_p78g8"]
+[ext_resource type="Script" uid="uid://c22lv5cc4n21" path="res://scripts/tavern/MealData.gd" id="4_f7a06"]
+[ext_resource type="Script" uid="uid://dbpd0aei4mb8t" path="res://scripts/hub/world_map/UnlockCondition.gd" id="5_2i8nx"]
+
+[sub_resource type="Resource" id="Resource_fwhqt"]
+script = ExtResource("2_r7syt")
+amount = 15
+
+[sub_resource type="Resource" id="Resource_6qq1d"]
+script = ExtResource("3_p78g8")
+amount = -15
+
+[resource]
+script = ExtResource("4_f7a06")
+effects = Array[ExtResource("1_vcvsl")]([SubResource("Resource_fwhqt"), SubResource("Resource_6qq1d")])
+id = &"dwarven_feast"
+display_name = "Dwarven Feast"
+cost = Dictionary[StringName, int]({
+&"stone": 6,
+&"wood": 4
+})
+unlocked_by_default = true

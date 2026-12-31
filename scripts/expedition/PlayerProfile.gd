@@ -14,6 +14,9 @@ var unlocked_locations: Array[StringName] = []  # hub places (&"forge")
 var upgrade_levels: Dictionary = {}      # upgrade id -> level (int)
 var completed_expeditions: Array[StringName] = []  # expeditions finished at least once (&"first_expedition")
 var crafted_items: Array[StringName] = []  # items made at the forge (&"ox_amulet")
+var learned_meals: Array[StringName] = []  # meals bought at the tavern (&"hearty_stew")
+var selected_meal: StringName = &""        # meal of the next expedition (&"" = none)
+var unlocked_recipes: Array[StringName] = []  # recipes given by a quest or a reward
 
 
 # --- Heroes ---
@@ -100,6 +103,27 @@ func has_item(id: StringName) -> bool:
 	return crafted_items.has(id)
 
 
+# --- Meals and recipes ---
+
+func add_meal(id: StringName) -> void:
+	if not learned_meals.has(id):
+		learned_meals.append(id)
+
+
+func has_meal(id: StringName) -> bool:
+	return learned_meals.has(id)
+
+
+## Makes a recipe available to buy (for quests and rewards).
+func unlock_recipe(id: StringName) -> void:
+	if not unlocked_recipes.has(id):
+		unlocked_recipes.append(id)
+
+
+func is_recipe_unlocked(id: StringName) -> bool:
+	return unlocked_recipes.has(id)
+
+
 # --- Saving ---
 
 func to_dict() -> Dictionary:
@@ -110,6 +134,9 @@ func to_dict() -> Dictionary:
 		"upgrade_levels": SaveUtils.dict_to_json(upgrade_levels),
 		"completed_expeditions": SaveUtils.to_strings(completed_expeditions),
 		"crafted_items": SaveUtils.to_strings(crafted_items),
+		"learned_meals": SaveUtils.to_strings(learned_meals),
+		"selected_meal": String(selected_meal),
+		"unlocked_recipes": SaveUtils.to_strings(unlocked_recipes),
 	}
 
 
@@ -122,4 +149,7 @@ static func from_dict(data: Dictionary) -> PlayerProfile:
 	profile.upgrade_levels = SaveUtils.int_dict_from_json(data.get("upgrade_levels"))
 	profile.completed_expeditions = SaveUtils.to_names(data.get("completed_expeditions"))
 	profile.crafted_items = SaveUtils.to_names(data.get("crafted_items"))
+	profile.learned_meals = SaveUtils.to_names(data.get("learned_meals"))
+	profile.selected_meal = StringName(str(data.get("selected_meal", "")))
+	profile.unlocked_recipes = SaveUtils.to_names(data.get("unlocked_recipes"))
 	return profile

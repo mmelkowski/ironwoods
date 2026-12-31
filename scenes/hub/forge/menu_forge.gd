@@ -17,7 +17,6 @@ func _ready() -> void:
 
 ## One row per item of the catalog. Items above the forge level stay visible.
 func _fill_list() -> void:
-	print("menu_forge.gd::_fill_list::IN")
 	for child in item_list.get_children():
 		item_list.remove_child(child)
 		child.queue_free()
@@ -28,8 +27,6 @@ func _fill_list() -> void:
 
 
 func _make_row(item: ItemData) -> Control:
-	print("menu_forge.gd::_make_row::IN")
-	print("menu_forge.gd::_make_row::item", item.display_name, item)
 	var row := HBoxContainer.new()
 
 	var icon := TextureRect.new()
@@ -50,7 +47,6 @@ func _make_row(item: ItemData) -> Control:
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(detail)
 	row.add_child(info)
-	print("menu_forge.gd::_make_row::IN2")
 
 	var owned := GameState.profile.has_item(item.id)
 	if not owned:
@@ -68,7 +64,6 @@ func _make_row(item: ItemData) -> Control:
 	button.disabled = not GameState.can_craft_item(item)
 	button.pressed.connect(_on_craft_pressed.bind(item))
 	row.add_child(button)
-	print("menu_forge.gd::_make_row::OUT")
 	return row
 
 

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MealData" format=3 uid="uid://dybspwin4xjv3"]
+
+[ext_resource type="Script" uid="uid://dldglqavvsr4u" path="res://scripts/forge_item/ItemEffect.gd" id="1_iu7ql"]
+[ext_resource type="Script" uid="uid://clamg7invcrvs" path="res://scripts/forge_item/ItemMaxHealth.gd" id="2_aa4ki"]
+[ext_resource type="Script" uid="uid://c22lv5cc4n21" path="res://scripts/tavern/MealData.gd" id="3_o1b28"]
+[ext_resource type="Script" uid="uid://dbpd0aei4mb8t" path="res://scripts/hub/world_map/UnlockCondition.gd" id="4_yiix2"]
+
+[sub_resource type="Resource" id="Resource_v4342"]
+script = ExtResource("2_aa4ki")
+amount = 15
+
+[resource]
+script = ExtResource("3_o1b28")
+effects = Array[ExtResource("1_iu7ql")]([SubResource("Resource_v4342")])
+id = &"hearty_stew"
+display_name = "Hearty Stew"
+cost = Dictionary[StringName, int]({
+&"stone": 2,
+&"wood": 4
+})
+unlocked_by_default = true

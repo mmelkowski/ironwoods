@@ -8,11 +8,13 @@ const HERO_CATALOG_PATH := "res://data/hero_catalog.tres"
 const EXPEDITION_CATALOG_PATH := "res://data/expedition_catalog.tres"
 const BUILDING_CATALOG_PATH := "res://data/building_catalog.tres"
 const FORGE_ID := &"forge"  # id of the forge building
+const TAVERN_ID := &"tavern"  # id of the tavern building
 
 var hero_catalog: HeroCatalog
 var expeditions: ExpeditionCatalog
 var buildings: BuildingCatalog
 var items: ItemCatalog
+var meals: MealCatalog
 var profile: PlayerProfile
 var run: RunState  # null when no expedition is in progress
 
@@ -54,6 +56,12 @@ func _ready() -> void:
 		push_error("GameState: no ItemCatalog found at %s" % ItemCatalog.PATH)
 		items = ItemCatalog.new()
 	items.validate()
+
+	meals = load(MealCatalog.PATH) as MealCatalog
+	if meals == null:
+		push_error("GameState: no MealCatalog found at %s" % MealCatalog.PATH)
+		meals = MealCatalog.new()
+	meals.validate()
 
 	EncounterGenerator.load_catalog().validate()  # enemy catalog: warnings in Output
 
@@ -236,6 +244,45 @@ func upgrade_building(building: BuildingData) -> bool:
 	return true
 
 
+# --- Recipes (bought once, kept for good) ---
+
+## True if the recipe can be bought now: not owned, unlocked, building level high enough, affordable.
+func can_buy_recipe(recipe: RecipeData) -> bool:
+	return not recipe.is_owned(profile) \
+			and recipe.is_unlocked(profile) \
+			and get_building_level(recipe.get_building_id()) >= recipe.required_level \
+			and profile.can_afford(recipe.cost)
+
+
+## Pays the cost once, gives the recipe to the profile and saves. Returns false (and takes
+## nothing) if it isn't possible.
+func buy_recipe(recipe: RecipeData) -> bool:
+	if not can_buy_recipe(recipe):
+		return false
+	profile.spend(recipe.cost)
+	recipe.add_to(profile)
+	save_game()
+	return true
+
+
+# --- Tavern ---
+
+## Chooses the meal of the next expedition (&"" = none) and saves. Only an owned meal.
+func select_meal(meal_id: StringName) -> void:
+	if meal_id != &"" and not profile.has_meal(meal_id):
+		return
+	profile.selected_meal = meal_id
+	save_game()
+
+
+## The meal that applies now: the one of the run, or in the hub the selected one. Null if none.
+func get_active_meal() -> MealData:
+	var meal_id: StringName = run.meal_id if run != null else profile.selected_meal
+	if meal_id == &"":
+		return null
+	return meals.get_meal(meal_id)
+
+
 # --- Forge items ---
 
 func can_craft_item(item: ItemData) -> bool:
@@ -318,6 +365,10 @@ func get_run_expedition() -> ExpeditionData:
 
 func start_run(expedition_id: StringName, team: Array[CharacterData]) -> void:
 	run = RunState.start(expedition_id, team)
+	if profile.has_meal(profile.selected_meal):
+		run.meal_id = profile.selected_meal
+	for hero in team:
+		run.hero_health[hero.id] = run.get_max_health(hero)  # full health, meal included
 
 
 ## Ends the expedition. There is no penalty for failing or abandoning: all the loot

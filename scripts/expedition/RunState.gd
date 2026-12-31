@@ -25,6 +25,8 @@ var rng_seed: int = 0
 var seen_events: Array[StringName] = []
 ## Items worn during this expedition: hero id -> Array[StringName] of item ids.
 var equipment: Dictionary = {}
+## Meal taken by the whole team for this expedition (&"" = none).
+var meal_id: StringName = &""
 
 
 ## Starts a run: the heroes begin at full health.
@@ -114,7 +116,7 @@ func equip(hero: CharacterData, item_ids: Array[StringName]) -> void:
 	hero_health[hero.id] = get_max_health(hero)
 
 
-## Max health in this run, items included.
+## Max health in this run, items and meal included.
 func get_max_health(hero: CharacterData) -> int:
 	return HeroStats.get_max_health(hero, get_hero_items(hero.id))
 
@@ -141,6 +143,7 @@ func to_dict() -> Dictionary:
 		"rng_seed": rng_seed,
 		"seen_events": SaveUtils.to_strings(seen_events),
 		"equipment": _equipment_to_json(),
+		"meal_id": String(meal_id),
 	}
 
 
@@ -159,6 +162,8 @@ static func from_dict(data: Dictionary) -> RunState:
 	run.rng_seed = int(data["rng_seed"]) if data.has("rng_seed") else randi()
 	# Runs saved before the events existed have met none
 	run.seen_events = SaveUtils.to_names(data.get("seen_events", []))
+	# Runs saved before the tavern existed have no meal
+	run.meal_id = StringName(str(data.get("meal_id", "")))
 	# Runs saved before the items existed have none
 	var saved_equipment: Variant = data.get("equipment", {})
 	if saved_equipment is Dictionary:

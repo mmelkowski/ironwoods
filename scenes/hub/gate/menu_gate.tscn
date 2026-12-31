@@ -8,7 +8,7 @@
 [sub_resource type="LabelSettings" id="LabelSettings_b7f34"]
 font_size = 32
 
-[node name="Gate" type="Control" unique_id=2136784914 node_paths=PackedStringArray("hero_grid", "team_slots", "launch_button", "close_button")]
+[node name="Gate" type="Control" unique_id=2136784914 node_paths=PackedStringArray("title_label", "meal_label", "hero_grid", "team_slots", "launch_button", "close_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -16,6 +16,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_8uier")
+title_label = NodePath("Backdrop/Layout/LeftPanel/VBoxContainer/TitleLabel")
+meal_label = NodePath("Backdrop/Layout/LeftPanel/VBoxContainer/MealLabel")
 hero_portrait_scene = ExtResource("2_mxqdd")
 hero_slot_scene = ExtResource("3_tdx5d")
 hero_grid = NodePath("Backdrop/Layout/LeftPanel/VBoxContainer/ScrollContainer/HeroGrid")
@@ -68,6 +70,12 @@ size_flags_vertical = 3
 [node name="HeroGrid" type="GridContainer" parent="Backdrop/Layout/LeftPanel/VBoxContainer/ScrollContainer" unique_id=413493938]
 layout_mode = 2
 columns = 3
+
+[node name="TitleLabel" type="Label" parent="Backdrop/Layout/LeftPanel/VBoxContainer" unique_id=1430942014]
+layout_mode = 2
+
+[node name="MealLabel" type="Label" parent="Backdrop/Layout/LeftPanel/VBoxContainer" unique_id=1488000018]
+layout_mode = 2
 
 [node name="RightPanel" type="PanelContainer" parent="Backdrop/Layout" unique_id=1920996246]
 layout_mode = 2
