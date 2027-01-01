@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://b07fjpxf78f83"]
+
+[ext_resource type="Script" uid="uid://c5mpqpix17bq0" path="res://scripts/cards/CardLine.gd" id="1"]
+
+[node name="CardLine" type="Button" unique_id=98396257]
+custom_minimum_size = Vector2(260, 56)
+offset_right = 260.0
+offset_bottom = 56.0
+focus_mode = 0
+script = ExtResource("1")
+
+[node name="Content" type="HBoxContainer" parent="." unique_id=131008536]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_right = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="TypeIcon" type="TextureRect" parent="Content" unique_id=1446555863]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ManaCost" type="Label" parent="Content" unique_id=886937761]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "0"
+vertical_alignment = 1
+
+[node name="NameLabel" type="Label" parent="Content" unique_id=242263661]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "Card name"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3

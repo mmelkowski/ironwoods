@@ -52,8 +52,11 @@ const TILE_SIZE := 32
 @export var can_be_moved: bool = true
 
 @export_group("Cards")
-## Heroes: the cards this hero adds to the shared draw pile.
+## Heroes: the starting deck. One entry = one copy: add the same card twice to own two of it.
 @export var deck: Array[CardData] = []
+## Heroes: extra copies owned on top of `deck`, that can be swapped in at the Training Ground.
+## One entry = one copy here too. See HeroDeck.
+@export var card_pool: Array[CardData] = []
 
 @export_group("Enemy actions")
 ## Enemies: what the enemy can do on its turn, as EnemyAction -> weight.

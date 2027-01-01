@@ -58,7 +58,7 @@ func set_hero(hero: CharacterData, item_ids: Array = []) -> void:
 	sprite_rect.texture = hero.get_sprite_texture()
 	stats_label.text = "Health: %d\nArmor: %d\nStatuses: %s\nCards: %d" % [
 		HeroStats.get_max_health(hero, item_ids), HeroStats.get_starting_armor(hero, item_ids),
-		_format_statuses(hero.starting_statuses), hero.deck.size()]
+		_format_statuses(hero.starting_statuses), HeroDeck.get_cards(hero).size()]
 	modulate = Color.WHITE
 
 

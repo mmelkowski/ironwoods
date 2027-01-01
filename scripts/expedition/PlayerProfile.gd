@@ -17,6 +17,7 @@ var crafted_items: Array[StringName] = []  # items made at the forge (&"ox_amule
 var learned_meals: Array[StringName] = []  # meals bought at the tavern (&"hearty_stew")
 var selected_meal: StringName = &""        # meal of the next expedition (&"" = none)
 var unlocked_recipes: Array[StringName] = []  # recipes given by a quest or a reward
+var hero_decks: Dictionary = {}          # hero id -> Array[StringName] of card ids (repeats = copies)
 
 
 # --- Heroes ---
@@ -124,10 +125,27 @@ func is_recipe_unlocked(id: StringName) -> bool:
 	return unlocked_recipes.has(id)
 
 
+# --- Decks ---
+
+## The card ids chosen for a hero (empty = never edited). Read it through HeroDeck.
+func get_hero_deck(hero_id: StringName) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	ids.assign(hero_decks.get(hero_id, []))
+	return ids
+
+
+func set_hero_deck(hero_id: StringName, card_ids: Array[StringName]) -> void:
+	hero_decks[hero_id] = card_ids.duplicate()
+
+
 # --- Saving ---
 
 func to_dict() -> Dictionary:
+	var decks := {}
+	for hero_id: StringName in hero_decks:
+		decks[String(hero_id)] = SaveUtils.to_strings(get_hero_deck(hero_id))
 	return {
+		"hero_decks": decks,
 		"unlocked_heroes": SaveUtils.to_strings(unlocked_heroes),
 		"resources": SaveUtils.dict_to_json(resources),
 		"unlocked_locations": SaveUtils.to_strings(unlocked_locations),
@@ -152,4 +170,7 @@ static func from_dict(data: Dictionary) -> PlayerProfile:
 	profile.learned_meals = SaveUtils.to_names(data.get("learned_meals"))
 	profile.selected_meal = StringName(str(data.get("selected_meal", "")))
 	profile.unlocked_recipes = SaveUtils.to_names(data.get("unlocked_recipes"))
+	var decks: Dictionary = data.get("hero_decks", {})
+	for hero_id: String in decks:
+		profile.set_hero_deck(StringName(hero_id), SaveUtils.to_names(decks[hero_id]))
 	return profile

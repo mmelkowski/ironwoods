@@ -18,7 +18,7 @@ func build_from(heroes: Array[Character]) -> void:
 	hand.clear()
 	discard_pile.clear()
 	for hero in heroes:
-		for card_data in hero.data.deck:
+		for card_data in HeroDeck.get_cards(hero.data):
 			draw_pile.append(CardInstance.new(card_data, hero))
 	draw_pile.shuffle()
 	hand_changed.emit()
